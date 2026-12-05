@@ -57,6 +57,7 @@ export async function GET(request: Request) {
           currentPage,
           numberOfPages: Math.ceil(total / limit),
           limit,
+          total,
         },
       },
       items.length,

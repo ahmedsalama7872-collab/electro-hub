@@ -1,17 +1,21 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { ProductCard } from "@/components/product-card";
 import { useStore } from "@/components/providers";
-import { getCategories, getProducts } from "@/lib/api";
+import { getBrands, getCategories, getProducts, trackSearch } from "@/lib/api";
 import type { Product } from "@/lib/types";
 export default function Catalog() {
   const { error: storeError } = useStore();
   const query = useSearchParams();
   const [search, setSearch] = useState(query.get("q") ?? "");
   const [category, setCategory] = useState(query.get("category") ?? "");
+  const [brand, setBrand] = useState("");
   const [shown, setShown] = useState<Product[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
+  const [brands, setBrands] = useState<string[]>([]);
+  const [resultCount, setResultCount] = useState(0);
+  const lastSentTerm = useRef("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   useEffect(() => {
@@ -19,13 +23,16 @@ export default function Catalog() {
     setLoading(true);
     setError("");
     Promise.all([
-      getProducts({ keyword: search, category, limit: 100 }),
+      getProducts({ keyword: search, category, brand, limit: 100 }),
       getCategories(),
+      getBrands(),
     ])
-      .then(([page, categoryItems]) => {
+      .then(([page, categoryItems, brandItems]) => {
         if (!active) return;
         setShown(page.items);
+        setResultCount(page.metadata.total);
         setCategories(categoryItems.map((item) => item.name));
+        setBrands(brandItems.map((item) => item.name));
       })
       .catch((caught: unknown) => {
         if (active)
@@ -41,7 +48,23 @@ export default function Catalog() {
     return () => {
       active = false;
     };
-  }, [search, category]);
+  }, [search, category, brand]);
+  useEffect(() => {
+    const textTerm = search.trim();
+    const filterTerm = category.trim()
+      ? `category:${category.trim().toLowerCase()}`
+      : brand.trim()
+        ? `brand:${brand.trim().toLowerCase()}`
+        : "";
+    const term = textTerm || filterTerm;
+    if (!term) return;
+    const timer = window.setTimeout(() => {
+      if (lastSentTerm.current === term) return;
+      lastSentTerm.current = term;
+      void trackSearch(term, resultCount).catch(() => undefined);
+    }, 600);
+    return () => window.clearTimeout(timer);
+  }, [search, category, brand, resultCount]);
   return (
     <main className="page wrap">
       <span className="eyebrow">THE COLLECTION</span>
@@ -71,6 +94,16 @@ export default function Catalog() {
         >
           <option value="">All categories</option>
           {categories.map((name) => (
+            <option key={name}>{name}</option>
+          ))}
+        </select>
+        <select
+          aria-label="Filter by brand"
+          value={brand}
+          onChange={(e) => setBrand(e.target.value)}
+        >
+          <option value="">All brands</option>
+          {brands.map((name) => (
             <option key={name}>{name}</option>
           ))}
         </select>

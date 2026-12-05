@@ -49,5 +49,24 @@ export type Order = {
 };
 export type ProductPage = {
   items: Product[];
-  metadata: { currentPage: number; numberOfPages: number; limit: number };
+  metadata: {
+    currentPage: number;
+    numberOfPages: number;
+    limit: number;
+    total: number;
+  };
+};
+export type UserAnalytics = {
+  userId: string;
+  name: string;
+  email: string;
+  totalEvents: number;
+  views: number;
+  cartAdds: number;
+  purchases: number;
+  revenue: number;
+  lastActiveAt: string;
+  topProducts: Array<{ productId: string; name: string; count: number }>;
+  topCategories: Array<{ category: string; count: number }>;
+  topSearchTerms: Array<{ term: string; count: number }>;
 };

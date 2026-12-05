@@ -50,8 +50,10 @@ export type OrderDocument = {
 };
 export type EventDocument = {
   _id: ObjectId;
-  productId: string;
-  type: "view" | "cart" | "purchase";
+  productId?: string;
+  type: "view" | "cart" | "purchase" | "search";
   userId: ObjectId | null;
   ts: Date;
+  term?: string;
+  resultCount?: number;
 };

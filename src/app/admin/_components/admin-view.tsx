@@ -2,9 +2,9 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useStore } from "@/components/providers";
-import { getProducts } from "@/lib/api";
+import { getAdminAnalytics, getProducts } from "@/lib/api";
 import { money } from "@/lib/format";
-import type { Product } from "@/lib/types";
+import type { Product, UserAnalytics } from "@/lib/types";
 
 export default function AdminView() {
   const router = useRouter();
@@ -12,6 +12,10 @@ export default function AdminView() {
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [analytics, setAnalytics] = useState<UserAnalytics[]>([]);
+  const [analyticsLoading, setAnalyticsLoading] = useState(true);
+  const [analyticsError, setAnalyticsError] = useState("");
+  const [expandedUser, setExpandedUser] = useState<string | null>(null);
 
   useEffect(() => {
     if (!authLoading && user?.role !== "admin") router.replace("/login");
@@ -34,6 +38,29 @@ export default function AdminView() {
       })
       .finally(() => {
         if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [authLoading, user]);
+
+  useEffect(() => {
+    if (authLoading || user?.role !== "admin") return;
+    let active = true;
+    getAdminAnalytics()
+      .then((data) => {
+        if (active) setAnalytics(data);
+      })
+      .catch((caught: unknown) => {
+        if (active)
+          setAnalyticsError(
+            caught instanceof Error
+              ? caught.message
+              : "Unable to load user analytics.",
+          );
+      })
+      .finally(() => {
+        if (active) setAnalyticsLoading(false);
       });
     return () => {
       active = false;
@@ -132,6 +159,133 @@ export default function AdminView() {
           </tbody>
         </table>
       </div>
+      <section className="table-wrap analytics-panel" dir="rtl">
+        <h2>تحليلات المستخدمين</h2>
+        <p>ملخص نشاط المستخدمين وتفضيلاتهم في المتجر.</p>
+        {analyticsLoading && <p role="status">جارٍ تحميل التحليلات…</p>}
+        {analyticsError && (
+          <p className="field-error" role="alert">
+            {analyticsError}
+          </p>
+        )}
+        {!analyticsLoading && !analyticsError && analytics.length === 0 && (
+          <div className="empty">
+            <h3>لا توجد بيانات نشاط بعد</h3>
+            <p>ستظهر التحليلات هنا بعد تفاعل المستخدمين مع المتجر.</p>
+          </div>
+        )}
+        {!analyticsLoading && !analyticsError && analytics.length > 0 && (
+          <table>
+            <thead>
+              <tr>
+                <th>المستخدم</th>
+                <th>إجمالي الأحداث</th>
+                <th>المشاهدات</th>
+                <th>إضافات للسلة</th>
+                <th>المشتريات</th>
+                <th>الإيرادات</th>
+                <th>آخر نشاط</th>
+              </tr>
+            </thead>
+            <tbody>
+              {analytics.map((entry) => (
+                <AnalyticsRows
+                  key={entry.userId}
+                  entry={entry}
+                  expanded={expandedUser === entry.userId}
+                  onToggle={() =>
+                    setExpandedUser((current) =>
+                      current === entry.userId ? null : entry.userId,
+                    )
+                  }
+                />
+              ))}
+            </tbody>
+          </table>
+        )}
+      </section>
     </main>
+  );
+}
+
+function AnalyticsRows({
+  entry,
+  expanded,
+  onToggle,
+}: {
+  entry: UserAnalytics;
+  expanded: boolean;
+  onToggle: () => void;
+}) {
+  return (
+    <>
+      <tr
+        onClick={onToggle}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            onToggle();
+          }
+        }}
+        tabIndex={0}
+        aria-expanded={expanded}
+        className="analytics-row"
+      >
+        <td>
+          <b>{entry.name}</b>
+          <br />
+          <small>{entry.email}</small>
+        </td>
+        <td>{entry.totalEvents}</td>
+        <td>{entry.views}</td>
+        <td>{entry.cartAdds}</td>
+        <td>{entry.purchases}</td>
+        <td>{money(entry.revenue)}</td>
+        <td>{new Date(entry.lastActiveAt).toLocaleString("ar-EG")}</td>
+      </tr>
+      {expanded && (
+        <tr>
+          <td colSpan={7}>
+            <div className="analytics-details">
+              <AnalyticsList
+                title="أكثر المنتجات تفاعلاً"
+                items={entry.topProducts.map(
+                  (item) => `${item.name} (${item.count})`,
+                )}
+              />
+              <AnalyticsList
+                title="أكثر الفئات"
+                items={entry.topCategories.map(
+                  (item) => `${item.category} (${item.count})`,
+                )}
+              />
+              <AnalyticsList
+                title="أكثر كلمات البحث"
+                items={entry.topSearchTerms.map(
+                  (item) => `${item.term} (${item.count})`,
+                )}
+              />
+            </div>
+          </td>
+        </tr>
+      )}
+    </>
+  );
+}
+
+function AnalyticsList({ title, items }: { title: string; items: string[] }) {
+  return (
+    <div>
+      <b>{title}</b>
+      {items.length ? (
+        <ul>
+          {items.map((item) => (
+            <li key={item}>{item}</li>
+          ))}
+        </ul>
+      ) : (
+        <small>لا توجد بيانات</small>
+      )}
+    </div>
   );
 }

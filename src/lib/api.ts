@@ -194,3 +194,21 @@ export async function track(
     json("POST", { productId, type }),
   );
 }
+
+export async function trackSearch(
+  term: string,
+  resultCount: number,
+): Promise<void> {
+  await request<{ skipped?: boolean }>(
+    "/api/events",
+    json("POST", { type: "search", term, resultCount }),
+  );
+}
+
+export async function getAdminAnalytics(): Promise<
+  import("@/lib/types").UserAnalytics[]
+> {
+  return request<import("@/lib/types").UserAnalytics[]>(
+    "/api/admin/analytics",
+  );
+}
