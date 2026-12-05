@@ -1,3 +1,133 @@
 "use client";
-import { useState, type FormEvent } from "react"; import Link from "next/link"; import { useRouter } from "next/navigation"; import { useStore } from "@/components/providers";
-export default function AuthForm({ mode }: { mode: "login" | "signup" }) { const [name,setName]=useState(""); const [email,setEmail]=useState(""); const [password,setPassword]=useState(""); const router=useRouter(); const {signIn}=useStore(); const signup=mode==="signup"; function submit(event:FormEvent<HTMLFormElement>) { event.preventDefault(); signIn(signup ? name : email.split("@")[0] || "Alex", email, email.toLowerCase().includes("admin") ? "admin" : "customer"); router.push(email.toLowerCase().includes("admin") ? "/admin" : "/dashboard"); } return <main className="auth-page"><div className="auth-art"><span className="eyebrow">GOOD TECHNOLOGY, CHOSEN WITH CARE</span><h1>Your everyday,<br/>a little better.</h1><p>Find the devices that keep you connected and ready for what’s next.</p></div><div className="auth-card"><span className="eyebrow">{signup ? "JOIN ELECTRO HUB" : "WELCOME BACK"}</span><h2>{signup ? "Create your account." : "Good to see you."}</h2><p>{signup ? "Save favorites and keep your picks close." : "Sign in to continue to your personal dashboard."}</p><form onSubmit={submit}>{signup&&<label>Your name<input required value={name} onChange={(e)=>setName(e.target.value)} placeholder="Alex Morgan"/></label>}<label>Email address<input required type="email" value={email} onChange={(e)=>setEmail(e.target.value)} placeholder="you@example.com"/></label><label>Password<input required minLength={6} type="password" value={password} onChange={(e)=>setPassword(e.target.value)} placeholder="At least 6 characters"/></label><button className="btn">{signup ? "Create account" : "Sign in"}</button></form><small>Demo only. Use any email and password. Use an email containing “admin” for the admin view.</small><div className="auth-switch">{signup ? "Already have an account?" : "New to Electro Hub?"} <Link href={signup ? "/login" : "/signup"}>{signup ? "Sign in" : "Create account"}</Link></div></div></main>; }
+
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
+import { useStore } from "@/components/providers";
+
+const authSchema = (signup: boolean) =>
+  z
+    .object({
+      name: z.string().optional(),
+      email: z.string().trim().email("Enter a valid email address."),
+      password: z.string().min(8, "Password must be at least 8 characters."),
+    })
+    .superRefine((values, context) => {
+      const name = values.name?.trim() ?? "";
+      if (signup && name.length < 2) {
+        context.addIssue({
+          code: "custom",
+          path: ["name"],
+          message: "Enter your name (at least 2 characters).",
+        });
+      }
+    });
+
+type AuthValues = { name?: string; email: string; password: string };
+
+export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
+  const router = useRouter();
+  const { signIn } = useStore();
+  const signup = mode === "signup";
+  const {
+    register,
+    handleSubmit,
+    formState: { errors },
+  } = useForm<AuthValues>({
+    resolver: zodResolver(authSchema(signup)),
+    defaultValues: { name: "", email: "", password: "" },
+  });
+
+  function submit(values: AuthValues) {
+    const name = signup ? values.name?.trim() : values.email.split("@")[0];
+    if (signup && !name) return;
+    const role = values.email.toLowerCase().includes("admin")
+      ? "admin"
+      : "customer";
+    signIn(name || "Alex", values.email, role);
+    router.push(role === "admin" ? "/admin" : "/dashboard");
+  }
+
+  return (
+    <main className="auth-page">
+      <div className="auth-art">
+        <span className="eyebrow">GOOD TECHNOLOGY, CHOSEN WITH CARE</span>
+        <h1>
+          Your everyday,
+          <br />a little better.
+        </h1>
+        <p>
+          Find the devices that keep you connected and ready for what’s next.
+        </p>
+      </div>
+      <div className="auth-card">
+        <span className="eyebrow">
+          {signup ? "JOIN ELECTRO HUB" : "WELCOME BACK"}
+        </span>
+        <h2>{signup ? "Create your account." : "Good to see you."}</h2>
+        <p>
+          {signup
+            ? "Save favorites and keep your picks close."
+            : "Sign in to continue to your personal dashboard."}
+        </p>
+        <form onSubmit={handleSubmit(submit)} noValidate>
+          {signup && (
+            <label>
+              Your name
+              <input
+                autoComplete="name"
+                aria-invalid={Boolean(errors.name)}
+                {...register("name")}
+                placeholder="Alex Morgan"
+              />
+              {errors.name && (
+                <span className="field-error">{errors.name.message}</span>
+              )}
+            </label>
+          )}
+          <label>
+            Email address
+            <input
+              type="email"
+              autoComplete="email"
+              aria-invalid={Boolean(errors.email)}
+              {...register("email")}
+              placeholder="you@example.com"
+            />
+            {errors.email && (
+              <span className="field-error">{errors.email.message}</span>
+            )}
+          </label>
+          <label>
+            Password
+            <input
+              type="password"
+              autoComplete={signup ? "new-password" : "current-password"}
+              aria-invalid={Boolean(errors.password)}
+              {...register("password")}
+              placeholder="At least 8 characters"
+            />
+            {errors.password && (
+              <span className="field-error">{errors.password.message}</span>
+            )}
+          </label>
+          <button className="btn" type="submit">
+            {signup ? "Create account" : "Sign in"}
+          </button>
+        </form>
+        <small>
+          Demo only. Use any valid email and an 8-character password. Use an
+          email containing “admin” for the admin view.
+        </small>
+        <div className="auth-switch">
+          {signup ? "Already have an account?" : "New to Electro Hub?"}{" "}
+          <Link href={signup ? "/login" : "/signup"}>
+            {signup ? "Sign in" : "Create account"}
+          </Link>
+        </div>
+      </div>
+    </main>
+  );
+}
