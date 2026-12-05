@@ -1,5 +1,7 @@
 import type {
   Brand,
+  ChatMessage,
+  ChatResponse,
   CartLine,
   Category,
   Order,
@@ -222,4 +224,14 @@ export async function getRecommendations(
     `/api/recommendations?${params.toString()}`,
   );
   return data.items;
+}
+
+export async function sendChatMessage(
+  message: string,
+  history: ChatMessage[],
+): Promise<ChatResponse> {
+  return request<ChatResponse>(
+    "/api/chat",
+    json("POST", { message, history }),
+  );
 }

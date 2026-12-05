@@ -4,6 +4,13 @@ import { readFile } from "node:fs/promises";
 
 nextEnv.loadEnvConfig(process.cwd());
 
+export async function createProductTextIndex(db) {
+  return db.collection("products").createIndex(
+    { name: "text", brand: "text", category: "text" },
+    { name: "products_name_brand_category_text" },
+  );
+}
+
 const uri = process.env.MONGODB_URI;
 if (!uri) throw new Error("MONGODB_URI is not configured.");
 const databaseName = process.env.MONGODB_DB;

@@ -3,8 +3,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ProductCard } from "@/components/product-card";
 import { useStore } from "@/components/providers";
-import { getCategories, getProducts } from "@/lib/api";
-import type { Category, Product } from "@/lib/types";
+import { getCategories, getProducts, getRecommendations } from "@/lib/api";
+import type { Category, Product, Recommendation } from "@/lib/types";
 const categories = [
   {
     name: "Computers",
@@ -30,6 +30,8 @@ export default function Home() {
   const { error: storeError } = useStore();
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
+  const [recommendations, setRecommendations] = useState<Recommendation[]>([]);
+  const [recommendationsLoading, setRecommendationsLoading] = useState(true);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   useEffect(() => {
@@ -50,6 +52,22 @@ export default function Home() {
       })
       .finally(() => {
         if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+  useEffect(() => {
+    let active = true;
+    getRecommendations()
+      .then((items) => {
+        if (active) setRecommendations(items);
+      })
+      .catch(() => {
+        if (active) setRecommendations([]);
+      })
+      .finally(() => {
+        if (active) setRecommendationsLoading(false);
       });
     return () => {
       active = false;
@@ -79,6 +97,33 @@ export default function Home() {
           ELECTRO HUB &nbsp; • &nbsp; COMPUTERS
         </span>
       </section>
+      {(recommendationsLoading || recommendations.length > 0) && (
+        <section className="section wrap" dir="rtl">
+          <div className="section-heading">
+            <div>
+              <h2>مقترح لك</h2>
+            </div>
+          </div>
+          {recommendationsLoading ? (
+            <div className="product-grid" aria-label="جارٍ تحميل المقترحات">
+              {Array.from({ length: 4 }, (_, index) => (
+                <div className="recommendation-skeleton" key={index} />
+              ))}
+            </div>
+          ) : (
+            <div className="product-grid">
+              {recommendations.map((item) => (
+                <div key={item.productId}>
+                  <ProductCard product={recommendationProduct(item)} />
+                  <p className="recommendation-reason" dir="rtl">
+                    {item.reason}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+      )}
       <section className="trust wrap">
         <div>
           <i>01</i>
@@ -174,4 +219,24 @@ export default function Home() {
       </section>
     </main>
   );
+}
+
+function recommendationProduct(item: Recommendation): Product {
+  return {
+    id: item.productId,
+    name: item.name,
+    image: item.image,
+    price: item.price,
+    category: item.category,
+    brand: item.brand,
+    description: item.name,
+    images: [item.image],
+    old: null,
+    rating: 0,
+    stock: 0,
+    stockStatus: "in_stock",
+    priceStatus: "available",
+    tag: "",
+    features: [],
+  };
 }

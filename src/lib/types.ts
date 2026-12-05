@@ -65,6 +65,18 @@ export type Recommendation = {
   brand: string;
   reason: string;
 };
+export type ChatMessage = { role: "user" | "assistant"; content: string };
+export type ChatProduct = {
+  productId: string;
+  name: string;
+  image: string;
+  price: number;
+};
+export type ChatResponse = {
+  reply: string;
+  products: ChatProduct[];
+  quickReplies: string[];
+};
 export type UserAnalytics = {
   userId: string;
   name: string;

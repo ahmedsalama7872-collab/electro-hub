@@ -40,6 +40,11 @@ export function Navbar() {
             <Link href="/cart" aria-label="Cart">
               ♧<i>{count}</i>
             </Link>
+            {user?.role === "admin" && (
+              <Link className="admin-entry" href="/admin" dir="rtl">
+                ▦ لوحة التحكم
+              </Link>
+            )}
           </div>
         </div>
       </header>

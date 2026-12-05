@@ -107,6 +107,18 @@ button {
 .actions {
   font-size: 22px;
 }
+.admin-entry {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid #dfe6eb;
+  border-radius: 3px;
+  background: white;
+  color: var(--navy);
+  font-size: 11px;
+  white-space: nowrap;
+}
 .actions a {
   position: relative;
 }
@@ -1131,6 +1143,66 @@ td:first-child {
   align-self: flex-end;
   background: #e8eff5;
   color: var(--navy);
+}
+.chat-entry {
+  display: grid;
+  gap: 7px;
+}
+.chat-entry.user {
+  justify-items: end;
+}
+.chat-products {
+  display: grid;
+  gap: 6px;
+}
+.chat-product {
+  display: grid;
+  grid-template-columns: 45px minmax(0, 1fr);
+  align-items: center;
+  gap: 9px;
+  padding: 6px;
+  border: 1px solid var(--line);
+  background: #fff;
+}
+.chat-product img {
+  width: 45px;
+  height: 45px;
+  object-fit: contain;
+  background: #f3f5f5;
+}
+.chat-product span {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+}
+.chat-product b {
+  overflow: hidden;
+  color: var(--ink);
+  font-size: 10px;
+  line-height: 1.4;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.chat-product small {
+  margin: 0;
+  color: var(--navy);
+  font-size: 10px;
+}
+.chat-quick-replies {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.chat-quick-replies button {
+  padding: 5px 8px;
+  border: 1px solid #dfe6eb;
+  border-radius: 12px;
+  background: white;
+  color: var(--navy);
+  font-size: 9px;
+}
+.chat-quick-replies button:disabled {
+  opacity: 0.55;
 }
 .chat-compose {
   display: flex;

@@ -1,106 +1,72 @@
 "use client";
-import { useEffect, useState, type FormEvent } from "react";
-import { getProducts } from "@/lib/api";
+import { useEffect, useRef, useState, type FormEvent } from "react";
+import Link from "next/link";
 import { money } from "@/lib/format";
-import type { Product } from "@/lib/types";
+import { sendChatMessage } from "@/lib/api";
+import type { ChatMessage, ChatProduct } from "@/lib/types";
 
-type Message = { role: "assistant" | "user"; text: string };
-const hasArabic = (text: string) => /[\u0600-\u06ff]/u.test(text);
-
-function replyTo(message: string, products: Product[]): string {
-  const arabic = hasArabic(message);
-  const text = message.toLocaleLowerCase();
-  const words: string[] = text.match(/[\p{L}\p{N}]+/gu) ?? [];
-  const product = products
-    .map((item) => {
-      const matched =
-        item.name
-          .toLocaleLowerCase()
-          .match(/[\p{L}\p{N}]+/gu)
-          ?.filter((word) => word.length > 3 && words.includes(word)).length ??
-        0;
-      return { item, score: matched };
-    })
-    .filter(({ score }) => score > 0)
-    .sort((a, b) => b.score - a.score)[0]?.item;
-  if (product) {
-    return arabic
-      ? `سعر ${product.name} هو ${money(product.price)}. يمكنك مشاهدة تفاصيله في صفحة المنتج.`
-      : `${product.name} costs ${money(product.price)}. Open its product page to see the details.`;
-  }
-  if (/price|cost|how much|سعر|بكام|بكم/u.test(text)) {
-    return arabic
-      ? "اكتب اسم المنتج الذي تبحث عنه وسأساعدك في معرفة سعره. الأسعار بالجنيه المصري."
-      : "Tell me the product name and I’ll help you find its price. Prices are shown in EGP.";
-  }
-  if (/deliver|delivery|shipping|توصيل|الشحن|شحن/u.test(text)) {
-    return arabic
-      ? "التوصيل مجاني للطلبات التي تتجاوز 500 جنيه مصري."
-      : "Delivery is free on orders over 500 EGP.";
-  }
-  if (/return|refund|استرجاع|إرجاع|ترجيع/u.test(text)) {
-    return arabic
-      ? "لدينا عملية إرجاع سهلة. تواصل مع فريق الدعم لمساعدتك في الخطوات."
-      : "Returns are straightforward. Contact our support team and they’ll help with the next steps.";
-  }
-  return arabic
-    ? "يمكنني مساعدتك في الأسعار والتوصيل والإرجاع. اكتب اسم منتج أو اسألني مرة أخرى."
-    : "I can help with prices, delivery, and returns. Ask about a product or try your question again.";
-}
+type Message = {
+  role: "assistant" | "user";
+  text: string;
+  products?: ChatProduct[];
+  quickReplies?: string[];
+};
 
 export function ChatWidget() {
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState("");
-  const [products, setProducts] = useState<Product[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [sending, setSending] = useState(false);
   const [messages, setMessages] = useState<Message[]>([
     {
       role: "assistant",
-      text: "Hi! Ask me about product prices, delivery, or returns.",
+      text: "أهلاً بيك في Electro Hub! أقدر أساعدك في المنتجات والأسعار والطلبات.",
+      quickReplies: ["دور على منتج", "أرخص من 3000", "فين الأوردر بتاعي"],
     },
   ]);
+  const bottomRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    let active = true;
-    async function loadProducts() {
-      try {
-        const first = await getProducts({ limit: 100 });
-        const pages = await Promise.all(
-          Array.from(
-            { length: Math.max(0, first.metadata.numberOfPages - 1) },
-            (_, index) => getProducts({ page: index + 2, limit: 100 }),
-          ),
-        );
-        if (active)
-          setProducts([...first.items, ...pages.flatMap((page) => page.items)]);
-      } catch (caught) {
-        if (active)
-          setError(
-            caught instanceof Error
-              ? caught.message
-              : "Unable to load product information.",
-          );
-      } finally {
-        if (active) setLoading(false);
-      }
-    }
-    void loadProducts();
-    return () => {
-      active = false;
-    };
-  }, []);
+    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [messages, sending, open]);
 
-  function sendMessage(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    const question = input.trim();
-    if (!question) return;
-    setMessages((history) => [
-      ...history,
-      { role: "user", text: question },
-      { role: "assistant", text: replyTo(question, products) },
-    ]);
+  async function sendQuestion(question: string) {
+    const trimmed = question.trim();
+    if (!trimmed || sending) return;
+    const history: ChatMessage[] = messages.map((message) => ({
+      role: message.role,
+      content: message.text,
+    }));
+    setMessages((current) => [...current, { role: "user", text: trimmed }]);
     setInput("");
+    setSending(true);
+    try {
+      const response = await sendChatMessage(trimmed, history);
+      setMessages((current) => [
+        ...current,
+        {
+          role: "assistant",
+          text: response.reply,
+          products: response.products,
+          quickReplies: response.quickReplies,
+        },
+      ]);
+    } catch {
+      setMessages((current) => [
+        ...current,
+        {
+          role: "assistant",
+          text: "معلش، حصلت مشكلة بسيطة. جرّب تبعت سؤالك تاني.",
+          quickReplies: ["دور على منتج", "اسأل عن الأسعار"],
+        },
+      ]);
+    } finally {
+      setSending(false);
+    }
+  }
+
+  function submitMessage(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    void sendQuestion(input);
   }
 
   return (
@@ -113,28 +79,64 @@ export function ChatWidget() {
           <b>Electro Hub assistant</b>
           <div className="chat-messages" aria-live="polite">
             {messages.map((message, index) => (
-              <p
-                className={`chat-message ${message.role}`}
+              <div
+                className={`chat-entry ${message.role}`}
                 key={`${index}-${message.role}`}
               >
-                {message.text}
-              </p>
+                <p className={`chat-message ${message.role}`}>{message.text}</p>
+                {message.products && message.products.length > 0 && (
+                  <div className="chat-products" dir="rtl">
+                    {message.products.map((product) => (
+                      <Link
+                        className="chat-product"
+                        href={`/products/${encodeURIComponent(product.productId)}`}
+                        key={product.productId}
+                      >
+                        <img src={product.image} alt="" />
+                        <span>
+                          <b>{product.name}</b>
+                          <small>{money(product.price)}</small>
+                        </span>
+                      </Link>
+                    ))}
+                  </div>
+                )}
+                {message.quickReplies && message.quickReplies.length > 0 && (
+                  <div className="chat-quick-replies" dir="rtl">
+                    {message.quickReplies.map((reply) => (
+                      <button
+                        key={reply}
+                        type="button"
+                        disabled={sending}
+                        onClick={() => void sendQuestion(reply)}
+                      >
+                        {reply}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
             ))}
-            {loading && <p role="status">Loading product information…</p>}
-            {error && (
-              <p className="field-error" role="alert">
-                {error}
+            {sending && (
+              <p className="chat-message" role="status">
+                بكتبلك رد…
               </p>
             )}
+            <div ref={bottomRef} />
           </div>
-          <form className="chat-compose" onSubmit={sendMessage}>
+          <form className="chat-compose" onSubmit={submitMessage}>
             <input
               value={input}
               onChange={(event) => setInput(event.target.value)}
-              placeholder="Ask about a product…"
+              placeholder="اسأل عن منتج…"
               aria-label="Ask a question"
+              disabled={sending}
             />
-            <button type="submit" disabled={!input.trim()} aria-label="Send">
+            <button
+              type="submit"
+              disabled={!input.trim() || sending}
+              aria-label="Send"
+            >
               ↑
             </button>
           </form>
