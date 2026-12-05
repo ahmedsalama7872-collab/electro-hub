@@ -27,7 +27,13 @@ export function ProductCard({ product }: { product: Product }) {
           {product.name}
         </Link>
         <div className="rating">
-          <b>★★★★★</b> {product.rating.toFixed(1)}
+          {product.rating > 0 ? (
+            <>
+              <b>★★★★★</b> {product.rating.toFixed(1)}
+            </>
+          ) : (
+            <span>Picked for you</span>
+          )}
         </div>
         <div className="price-line">
           <strong>{money(product.price)}</strong>

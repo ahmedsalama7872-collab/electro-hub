@@ -24,7 +24,11 @@ try {
   }
 
   await db.collection("products").insertMany(
-    products.map((product) => ({ ...product, _id: product.id })),
+    products.map((product) => ({
+      ...product,
+      inStock: product.stockStatus === "in_stock" && product.stock > 0,
+      _id: product.id,
+    })),
   );
   await db.collection("categories").insertMany(
     [...categories].map(([name, count]) => ({ _id: name, name, count })),
@@ -40,6 +44,9 @@ try {
     .createIndex({ userId: 1 }, { unique: true });
   await db.collection("orders").createIndex({ userId: 1, createdAt: -1 });
   await db.collection("events").createIndex({ ts: -1 });
+  await db.collection("events").createIndex({ userId: 1, type: 1, ts: -1 });
+  await db.collection("events").createIndex({ productId: 1 });
+  await db.collection("products").createIndex({ category: 1, inStock: 1 });
 
   console.log(
     JSON.stringify(

@@ -56,6 +56,15 @@ export type ProductPage = {
     total: number;
   };
 };
+export type Recommendation = {
+  productId: string;
+  name: string;
+  image: string;
+  price: number;
+  category: string;
+  brand: string;
+  reason: string;
+};
 export type UserAnalytics = {
   userId: string;
   name: string;

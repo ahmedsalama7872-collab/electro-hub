@@ -759,6 +759,25 @@ td:first-child {
   margin-top: 8px;
   color: var(--muted);
 }
+.recommendation-reason {
+  margin: 8px 2px 0;
+  color: #687984;
+  font-size: 11px;
+  line-height: 1.6;
+}
+.recommendation-skeleton {
+  height: 345px;
+  border: 1px solid #e9edef;
+  border-radius: 5px;
+  background: linear-gradient(90deg, #f0f2f2 25%, #fafbfb 50%, #f0f2f2 75%);
+  background-size: 200% 100%;
+  animation: recommendation-shimmer 1.4s ease-in-out infinite;
+}
+@keyframes recommendation-shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
 .auth-page {
   display: grid;
   grid-template-columns: 1fr 1fr;

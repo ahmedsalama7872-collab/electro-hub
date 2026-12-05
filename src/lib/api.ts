@@ -5,6 +5,7 @@ import type {
   Order,
   Product,
   ProductPage,
+  Recommendation,
   ShippingAddress,
   User,
 } from "@/lib/types";
@@ -211,4 +212,14 @@ export async function getAdminAnalytics(): Promise<
   return request<import("@/lib/types").UserAnalytics[]>(
     "/api/admin/analytics",
   );
+}
+
+export async function getRecommendations(
+  limit = 8,
+): Promise<Recommendation[]> {
+  const params = new URLSearchParams({ limit: String(limit) });
+  const data = await request<{ items: Recommendation[] }>(
+    `/api/recommendations?${params.toString()}`,
+  );
+  return data.items;
 }
