@@ -2,70 +2,106 @@
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
-import products from "@/data/products.json";
 import { useStore } from "@/components/providers";
+import { createOrder, track } from "@/lib/api";
 import { money } from "@/lib/format";
+import type { Order } from "@/lib/types";
 
-type DeliveryDetails = { name: string; phone: string; address: string };
+type DeliveryDetails = {
+  name: string;
+  phone: string;
+  address: string;
+  city: string;
+};
 
 export default function CheckoutForm() {
-  const { cart, setQuantity } = useStore();
-  const [orderNumber, setOrderNumber] = useState("");
+  const { cart, loading, user, syncCart } = useStore();
+  const [order, setOrder] = useState<Order | null>(null);
   const [deliveryDetails, setDeliveryDetails] =
     useState<DeliveryDetails | null>(null);
-  const rows = cart
-    .map((item) => ({
-      ...item,
-      product: products.find((product) => product.id === item.id),
-    }))
-    .filter((item) => item.product);
-  const subtotal = rows.reduce(
-    (sum, item) => sum + item.product!.price * item.quantity,
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
+  const subtotal = cart.reduce(
+    (sum, item) => sum + item.product.price * item.quantity,
     0,
   );
-  const shipping = subtotal >= 500 || subtotal === 0 ? 0 : 120;
+  const shipping = subtotal >= 500 ? 0 : 120;
 
-  function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const formData = new FormData(event.currentTarget);
     const details: DeliveryDetails = {
-      name: String(formData.get("name") ?? ""),
-      phone: String(formData.get("phone") ?? ""),
-      address: String(formData.get("address") ?? ""),
+      name: String(formData.get("name") ?? "").trim(),
+      phone: String(formData.get("phone") ?? "").trim(),
+      address: String(formData.get("address") ?? "").trim(),
+      city: String(formData.get("city") ?? "").trim(),
     };
-    if (
-      !details.name.trim() ||
-      !details.phone.trim() ||
-      !details.address.trim()
-    ) {
+    if (!details.name || !details.phone || !details.address || !details.city)
       return;
+    setSubmitting(true);
+    setError("");
+    try {
+      const created = await createOrder({
+        details: details.address,
+        phone: details.phone,
+        city: details.city,
+      });
+      setOrder(created);
+      setDeliveryDetails(details);
+      syncCart();
+      void Promise.all(cart.map((item) => track("purchase", item.id))).catch(
+        () => undefined,
+      );
+    } catch (caught) {
+      setError(
+        caught instanceof Error ? caught.message : "Unable to place the order.",
+      );
+    } finally {
+      setSubmitting(false);
     }
-    setDeliveryDetails(details);
-    setOrderNumber(`EH-${Date.now().toString().slice(-8)}`);
-    for (const item of cart) setQuantity(item.id, 0);
   }
 
-  if (orderNumber) {
+  if (loading)
+    return (
+      <main className="page wrap" role="status">
+        Loading checkout…
+      </main>
+    );
+  if (!user)
+    return (
+      <main className="page wrap">
+        <h1>Checkout</h1>
+        <div className="empty">
+          <p>Sign in before checking out.</p>
+          <Link className="primary-link" href="/login">
+            Sign in →
+          </Link>
+        </div>
+      </main>
+    );
+
+  if (order) {
     return (
       <main className="page wrap">
         <div className="empty">
           <span>✓</span>
           <h1>Thank you for your order.</h1>
-          <p>Your demo order number is {orderNumber}.</p>
+          <p>Your order number is {order.id}.</p>
           {deliveryDetails && (
             <p>
-              Delivery for {deliveryDetails.name} to {deliveryDetails.address}.
+              Delivery for {deliveryDetails.name} to {deliveryDetails.address},{" "}
+              {deliveryDetails.city}.
             </p>
           )}
-          <Link className="primary-link" href="/products">
-            Continue shopping →
+          <Link className="primary-link" href="/dashboard">
+            View your orders →
           </Link>
         </div>
       </main>
     );
   }
 
-  if (rows.length === 0) {
+  if (cart.length === 0) {
     return (
       <main className="page wrap">
         <div className="empty">
@@ -82,6 +118,11 @@ export default function CheckoutForm() {
     <main className="page wrap">
       <span className="eyebrow">A FEW DETAILS, THEN YOU’RE ALL SET</span>
       <h1>Checkout</h1>
+      {error && (
+        <p className="field-error" role="alert">
+          {error}
+        </p>
+      )}
       <div className="cart-layout">
         <form className="auth-card checkout-form" onSubmit={submit}>
           <h2>Delivery details</h2>
@@ -97,24 +138,25 @@ export default function CheckoutForm() {
             Delivery address
             <textarea name="address" autoComplete="street-address" required />
           </label>
-          <button className="btn" type="submit">
-            Place demo order
+          <label>
+            City
+            <input name="city" autoComplete="address-level2" required />
+          </label>
+          <button className="btn" type="submit" disabled={submitting}>
+            {submitting ? "Placing order…" : "Place order"}
           </button>
-          <small>No payment is collected. This is a local demo checkout.</small>
+          <small>No payment is collected. This is a demo checkout.</small>
         </form>
         <aside className="summary">
           <h2>Order summary</h2>
-          {rows.map(
-            ({ id, quantity, product }) =>
-              product && (
-                <div key={id}>
-                  <span>
-                    {product.name} × {quantity}
-                  </span>
-                  <b>{money(product.price * quantity)}</b>
-                </div>
-              ),
-          )}
+          {cart.map(({ id, quantity, product }) => (
+            <div key={id}>
+              <span>
+                {product.name} × {quantity}
+              </span>
+              <b>{money(product.price * quantity)}</b>
+            </div>
+          ))}
           <hr />
           <div>
             <span>Subtotal</span>

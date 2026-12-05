@@ -1,27 +1,73 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useStore } from "@/components/providers";
+import { getProduct, getProducts, track } from "@/lib/api";
 import { money } from "@/lib/format";
+import type { Product } from "@/lib/types";
 import { ProductCard } from "@/components/product-card";
-import products from "@/data/products.json";
+
 export default function Detail({ id }: { id: string }) {
-  const product = products.find((p) => p.id === id);
-  const [image, setImage] = useState(product?.image ?? "");
-  const { addToCart, viewProduct } = useStore();
+  const [product, setProduct] = useState<Product | null>(null);
+  const [similar, setSimilar] = useState<Product[]>([]);
+  const [image, setImage] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const trackedProduct = useRef("");
+  const { addToCart, viewProduct, error: storeError } = useStore();
+
   useEffect(() => {
-    if (product) viewProduct(product.id);
-  }, [product, viewProduct]);
-  if (!product)
+    let active = true;
+    setLoading(true);
+    setError("");
+    getProduct(id)
+      .then(async (item) => {
+        if (!active) return;
+        setProduct(item);
+        setImage(item.image);
+        viewProduct(item.id);
+        const page = await getProducts({ category: item.category, limit: 8 });
+        if (active)
+          setSimilar(page.items.filter((entry) => entry.id !== item.id));
+      })
+      .catch((caught: unknown) => {
+        if (active)
+          setError(
+            caught instanceof Error
+              ? caught.message
+              : "Unable to load this product.",
+          );
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [id, viewProduct]);
+
+  useEffect(() => {
+    if (trackedProduct.current === id) return;
+    trackedProduct.current = id;
+    void track("view", id).catch(() => undefined);
+  }, [id]);
+
+  if (loading)
+    return (
+      <main className="page wrap" role="status">
+        Loading product…
+      </main>
+    );
+  if (error || !product)
     return (
       <main className="page wrap">
-        <h1>Product not found</h1>
+        <p className="field-error" role="alert">
+          {error || "Product not found."}
+        </p>
         <Link href="/products">Browse products →</Link>
       </main>
     );
-  const similar = products
-    .filter((p) => p.category === product.category && p.id !== product.id)
-    .slice(0, 4);
+
   return (
     <main className="page wrap">
       <div className="crumb">
@@ -57,9 +103,14 @@ export default function Detail({ id }: { id: string }) {
           <p className="stock">
             ✓ &nbsp; In stock · {product.stock} ready to ship
           </p>
-          <button className="btn" onClick={() => addToCart(product.id)}>
+          <button className="btn" onClick={() => void addToCart(product)}>
             Add to cart&nbsp; · &nbsp;{money(product.price)}
           </button>
+          {storeError && (
+            <p className="field-error" role="alert">
+              {storeError}
+            </p>
+          )}
           <div className="detail-notes">
             <span>♧ Free delivery over 500 EGP</span>
             <span>↺ Easy, stress-free returns</span>
@@ -75,11 +126,15 @@ export default function Detail({ id }: { id: string }) {
           </div>
           <Link href="/products">Shop all →</Link>
         </div>
-        <div className="product-grid">
-          {similar.map((p) => (
-            <ProductCard key={p.id} product={p} />
-          ))}
-        </div>
+        {similar.length ? (
+          <div className="product-grid">
+            {similar.map((item) => (
+              <ProductCard key={item.id} product={item} />
+            ))}
+          </div>
+        ) : (
+          <p role="status">No similar products found.</p>
+        )}
       </section>
     </main>
   );

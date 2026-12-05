@@ -10,10 +10,12 @@ export type UserDocument = {
   email: string;
   password: string;
   phone: string;
+  role?: "user" | "admin";
   createdAt: Date;
 };
-export type PublicUser = Omit<UserDocument, "_id" | "password"> & {
+export type PublicUser = Omit<UserDocument, "_id" | "password" | "role"> & {
   id: string;
+  role: "user" | "admin";
 };
 export type CartLine = { productId: string; count: number };
 export type CartDocument = {

@@ -1,16 +1,19 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { useStore } from "@/components/providers";
+import { ApiError, signUp as apiSignUp } from "@/lib/api";
 
 const authSchema = (signup: boolean) =>
   z
     .object({
       name: z.string().optional(),
+      phone: z.string().optional(),
       email: z.string().trim().email("Enter a valid email address."),
       password: z.string().min(8, "Password must be at least 8 characters."),
     })
@@ -23,31 +26,59 @@ const authSchema = (signup: boolean) =>
           message: "Enter your name (at least 2 characters).",
         });
       }
+      if (signup && (values.phone?.trim().length ?? 0) < 5) {
+        context.addIssue({
+          code: "custom",
+          path: ["phone"],
+          message: "Enter a valid phone number.",
+        });
+      }
     });
 
-type AuthValues = { name?: string; email: string; password: string };
+type AuthValues = {
+  name?: string;
+  phone?: string;
+  email: string;
+  password: string;
+};
 
 export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const router = useRouter();
   const { signIn } = useStore();
+  const [serverError, setServerError] = useState("");
   const signup = mode === "signup";
   const {
     register,
     handleSubmit,
-    formState: { errors },
+    formState: { errors, isSubmitting },
   } = useForm<AuthValues>({
     resolver: zodResolver(authSchema(signup)),
-    defaultValues: { name: "", email: "", password: "" },
+    defaultValues: { name: "", phone: "", email: "", password: "" },
   });
 
-  function submit(values: AuthValues) {
-    const name = signup ? values.name?.trim() : values.email.split("@")[0];
-    if (signup && !name) return;
-    const role = values.email.toLowerCase().includes("admin")
-      ? "admin"
-      : "customer";
-    signIn(name || "Alex", values.email, role);
-    router.push(role === "admin" ? "/admin" : "/dashboard");
+  async function submit(values: AuthValues) {
+    setServerError("");
+    try {
+      if (signup) {
+        await apiSignUp({
+          name: values.name?.trim() ?? "",
+          phone: values.phone?.trim() ?? "",
+          email: values.email,
+          password: values.password,
+        });
+      }
+      const account = await signIn({
+        email: values.email,
+        password: values.password,
+      });
+      router.push(account.role === "admin" ? "/admin" : "/dashboard");
+    } catch (error) {
+      setServerError(
+        error instanceof ApiError
+          ? error.message
+          : "We couldn’t connect to the store. Please try again.",
+      );
+    }
   }
 
   return (
@@ -87,6 +118,21 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
               )}
             </label>
           )}
+          {signup && (
+            <label>
+              Phone number
+              <input
+                type="tel"
+                autoComplete="tel"
+                aria-invalid={Boolean(errors.phone)}
+                {...register("phone")}
+                placeholder="+20 …"
+              />
+              {errors.phone && (
+                <span className="field-error">{errors.phone.message}</span>
+              )}
+            </label>
+          )}
           <label>
             Email address
             <input
@@ -114,9 +160,18 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
             )}
           </label>
           <button className="btn" type="submit">
-            {signup ? "Create account" : "Sign in"}
+            {isSubmitting
+              ? "Please wait…"
+              : signup
+                ? "Create account"
+                : "Sign in"}
           </button>
         </form>
+        {serverError && (
+          <p className="field-error" role="alert">
+            {serverError}
+          </p>
+        )}
         <small>
           Demo only. Use any valid email and an 8-character password. Use an
           email containing “admin” for the admin view.

@@ -1,19 +1,40 @@
 "use client";
 import Link from "next/link";
-import products from "@/data/products.json";
 import { useStore } from "@/components/providers";
 import { ProductCard } from "@/components/product-card";
 export default function WishlistView() {
-  const { wishlist } = useStore();
-  const saved = products.filter((p) => wishlist.includes(p.id));
+  const { wishlistProducts, loading, user, error } = useStore();
+  if (loading)
+    return (
+      <main className="page wrap" role="status">
+        Loading your wishlist…
+      </main>
+    );
+  if (!user)
+    return (
+      <main className="page wrap">
+        <h1>Your wishlist.</h1>
+        <div className="empty">
+          <p>Sign in to view your saved products.</p>
+          <Link className="primary-link" href="/login">
+            Sign in →
+          </Link>
+        </div>
+      </main>
+    );
   return (
     <main className="page wrap">
       <span className="eyebrow">SAVED FOR LATER</span>
       <h1>Your wishlist.</h1>
       <p>A little collection of things you love.</p>
-      {saved.length ? (
+      {error && (
+        <p className="field-error" role="alert">
+          {error}
+        </p>
+      )}
+      {wishlistProducts.length ? (
         <div className="product-grid">
-          {saved.map((p) => (
+          {wishlistProducts.map((p) => (
             <ProductCard key={p.id} product={p} />
           ))}
         </div>

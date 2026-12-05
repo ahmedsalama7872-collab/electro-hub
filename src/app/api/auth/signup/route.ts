@@ -31,6 +31,7 @@ export async function POST(request: Request) {
       email,
       password: await hashPassword(parsed.data.password),
       phone: parsed.data.phone,
+      role: "user",
       createdAt: new Date(),
     };
     await users.insertOne(user);

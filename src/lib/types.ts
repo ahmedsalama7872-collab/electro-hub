@@ -15,5 +15,39 @@ export type Product = {
   tag: string;
   features: string[];
 };
-export type CartItem = { id: string; quantity: number };
-export type User = { name: string; email: string; role: "customer" | "admin" };
+export type CartItem = {
+  id: string;
+  quantity: number;
+  product: Product;
+};
+export type User = {
+  id: string;
+  name: string;
+  email: string;
+  phone: string;
+  role: "user" | "admin";
+  createdAt: string;
+};
+export type Category = { name: string; count: number };
+export type Brand = { name: string; count: number };
+export type CartLine = { productId: string; count: number; product: Product };
+export type ShippingAddress = { details: string; phone: string; city: string };
+export type Order = {
+  id: string;
+  items: Array<{
+    productId: string;
+    name: string;
+    image: string;
+    price: number;
+    count: number;
+  }>;
+  shippingAddress: ShippingAddress;
+  subtotal: number;
+  shipping: number;
+  total: number;
+  createdAt: string;
+};
+export type ProductPage = {
+  items: Product[];
+  metadata: { currentPage: number; numberOfPages: number; limit: number };
+};

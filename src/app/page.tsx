@@ -1,6 +1,10 @@
+"use client";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import products from "@/data/products.json";
 import { ProductCard } from "@/components/product-card";
+import { useStore } from "@/components/providers";
+import { getCategories, getProducts } from "@/lib/api";
+import type { Category, Product } from "@/lib/types";
 const categories = [
   {
     name: "Computers",
@@ -23,6 +27,34 @@ const categories = [
   },
 ];
 export default function Home() {
+  const { error: storeError } = useStore();
+  const [products, setProducts] = useState<Product[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    let active = true;
+    Promise.all([getProducts({ limit: 8 }), getCategories()])
+      .then(([productPage, categoryItems]) => {
+        if (!active) return;
+        setProducts(productPage.items);
+        setCategories(categoryItems);
+      })
+      .catch((caught: unknown) => {
+        if (active)
+          setError(
+            caught instanceof Error
+              ? caught.message
+              : "Unable to load the store.",
+          );
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
   return (
     <main>
       <section className="hero wrap">
@@ -73,15 +105,15 @@ export default function Home() {
           <Link href="/products">All categories&nbsp; →</Link>
         </div>
         <div className="category-grid">
-          {categories.map((item) => (
+          {categories.slice(0, 4).map((item, index) => (
             <Link
-              className={`category-tile ${item.tone}`}
+              className={`category-tile ${["sand", "blue", "green", "rose"][index]}`}
               key={item.name}
               href={`/products?category=${encodeURIComponent(item.name)}`}
             >
-              <span>{item.icon}</span>
+              <span>{["⌨", "▯", "♫", "◷"][index]}</span>
               <b>{item.name}</b>
-              <small>{item.detail}</small>
+              <small>{item.count} carefully selected products</small>
               <i>↗</i>
             </Link>
           ))}
@@ -96,9 +128,22 @@ export default function Home() {
           <Link href="/products">Explore all products&nbsp; →</Link>
         </div>
         <div className="product-grid">
-          {products.slice(0, 8).map((product) => (
-            <ProductCard key={product.id} product={product} />
-          ))}
+          {loading && <p role="status">Loading featured products…</p>}
+          {error && (
+            <p className="field-error" role="alert">
+              {error}
+            </p>
+          )}
+          {storeError && (
+            <p className="field-error" role="alert">
+              {storeError}
+            </p>
+          )}
+          {!loading &&
+            !error &&
+            products.map((product) => (
+              <ProductCard key={product.id} product={product} />
+            ))}
         </div>
       </section>
       <section className="promo wrap">

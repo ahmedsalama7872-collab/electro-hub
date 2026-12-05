@@ -10,7 +10,7 @@ export function ProductCard({ product }: { product: Product }) {
     <article className="product-card">
       <button
         className={`heart ${saved ? "saved" : ""}`}
-        onClick={() => toggleWishlist(product.id)}
+        onClick={() => void toggleWishlist(product)}
         aria-label={saved ? "Remove from wishlist" : "Save to wishlist"}
       >
         {saved ? "♥" : "♡"}
@@ -35,7 +35,7 @@ export function ProductCard({ product }: { product: Product }) {
             <del>{money(product.old)}</del>
           )}
         </div>
-        <button className="add-button" onClick={() => addToCart(product.id)}>
+        <button className="add-button" onClick={() => void addToCart(product)}>
           ＋ Add to cart
         </button>
       </div>
