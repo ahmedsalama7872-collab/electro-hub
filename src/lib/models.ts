@@ -1,0 +1,55 @@
+import type { ObjectId } from "mongodb";
+import type { Product } from "@/lib/types";
+
+export type ProductDocument = Product & { _id: string };
+export type CategoryDocument = { _id: string; name: string; count: number };
+export type BrandDocument = { _id: string; name: string; count: number };
+export type UserDocument = {
+  _id: ObjectId;
+  name: string;
+  email: string;
+  password: string;
+  phone: string;
+  createdAt: Date;
+};
+export type PublicUser = Omit<UserDocument, "_id" | "password"> & {
+  id: string;
+};
+export type CartLine = { productId: string; count: number };
+export type CartDocument = {
+  _id: ObjectId;
+  userId: ObjectId;
+  items: CartLine[];
+  updatedAt: Date;
+};
+export type WishlistDocument = {
+  _id: ObjectId;
+  userId: ObjectId;
+  items: string[];
+  updatedAt: Date;
+};
+export type ShippingAddress = { details: string; phone: string; city: string };
+export type OrderLine = {
+  productId: string;
+  name: string;
+  image: string;
+  price: number;
+  count: number;
+};
+export type OrderDocument = {
+  _id: ObjectId;
+  userId: ObjectId;
+  items: OrderLine[];
+  shippingAddress: ShippingAddress;
+  subtotal: number;
+  shipping: number;
+  total: number;
+  createdAt: Date;
+};
+export type EventDocument = {
+  _id: ObjectId;
+  productId: string;
+  type: "view" | "cart" | "purchase";
+  userId: ObjectId | null;
+  ts: Date;
+};
