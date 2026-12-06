@@ -22,7 +22,6 @@ const client = new MongoClient(uri);
 try {
   await client.connect();
   const db = databaseName ? client.db(databaseName) : client.db();
-  await db.dropDatabase();
 
   const categories = new Map();
   const brands = new Map();
