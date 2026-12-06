@@ -2,9 +2,16 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useStore } from "@/components/providers";
-import { createProduct, deleteProduct, getAdminAnalytics, getProducts, updateProduct } from "@/lib/api";
+import { createProduct, deleteProduct, getAdminAnalytics, getBrands, getCategories, getProducts, updateProduct } from "@/lib/api";
 import { money } from "@/lib/format";
-import type { Product, UserAnalytics } from "@/lib/types";
+import type { Brand, Category, Product, UserAnalytics } from "@/lib/types";
+
+const PAGE_SIZE = 24;
+
+const emptyDraft = {
+  id: "", name: "", brand: "", category: "", description: "", price: "", rating: "", stock: "0",
+  images: [""] as string[], features: [""] as string[],
+};
 
 export default function AdminView() {
   const router = useRouter();
@@ -20,22 +27,65 @@ export default function AdminView() {
   const [editPrice, setEditPrice] = useState("");
   const [mutationError, setMutationError] = useState("");
   const [saving, setSaving] = useState(false);
-  const [draft, setDraft] = useState({ id: "", name: "", brand: "", category: "", description: "", price: "", image: "", stock: "0" });
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [brands, setBrands] = useState<Brand[]>([]);
+  const [page, setPage] = useState(1);
+  const [numberOfPages, setNumberOfPages] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [pageLoading, setPageLoading] = useState(false);
+  const [draft, setDraft] = useState(emptyDraft);
+
+  async function loadPage(target: number) {
+    let result = await getProducts({ page: target, limit: PAGE_SIZE });
+    const lastPage = Math.max(1, result.metadata.numberOfPages);
+    if (result.metadata.currentPage > lastPage) {
+      result = await getProducts({ page: lastPage, limit: PAGE_SIZE });
+    }
+    setProducts(result.items);
+    setTotal(result.metadata.total);
+    setNumberOfPages(Math.max(1, result.metadata.numberOfPages));
+    setPage(result.metadata.currentPage);
+  }
 
   async function refreshProducts() {
-    const page = await getProducts({ limit: 100 });
-    setProducts(page.items);
+    await loadPage(page);
+  }
+
+  async function goToPage(target: number) {
+    setMutationError(""); setPageLoading(true);
+    try { await loadPage(target); }
+    catch (caught) { setMutationError(caught instanceof Error ? caught.message : "تعذر تحميل المنتجات."); }
+    finally { setPageLoading(false); }
+  }
+
+  function updateDraftImages(index: number, value: string) {
+    setDraft((current) => ({
+      ...current,
+      images: current.images.map((image, position) => (position === index ? value : image)),
+    }));
+  }
+
+  function updateDraftFeatures(index: number, value: string) {
+    setDraft((current) => ({
+      ...current,
+      features: current.features.map((feature, position) => (position === index ? value : feature)),
+    }));
   }
 
   async function submitProduct(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setMutationError(""); setSaving(true);
     try {
+      const images = draft.images.map((value) => value.trim()).filter(Boolean);
+      if (!images.length) throw new Error("أضف رابط صورة واحداً على الأقل.");
       await createProduct({
-        id: draft.id.trim().toLowerCase(), name: draft.name.trim(), brand: draft.brand.trim(), category: draft.category.trim(), description: draft.description.trim(),
-        price: Number(draft.price), old: null, rating: 0, stock: Number(draft.stock), stockStatus: Number(draft.stock) > 0 ? "in_stock" : "out_of_stock", priceStatus: "available", tag: "", image: draft.image.trim(), images: [draft.image.trim()], features: [],
+        id: draft.id.trim().toLowerCase(), name: draft.name.trim(), brand: draft.brand, category: draft.category,
+        description: draft.description.trim(), price: Number(draft.price), old: null,
+        rating: draft.rating.trim() ? Number(draft.rating) : 0,
+        stock: Number(draft.stock), stockStatus: Number(draft.stock) > 0 ? "in_stock" : "out_of_stock", priceStatus: "available", tag: "",
+        image: images[0], images, features: draft.features.map((feature) => feature.trim()).filter(Boolean),
       });
-      setDraft({ id: "", name: "", brand: "", category: "", description: "", price: "", image: "", stock: "0" });
+      setDraft(emptyDraft);
       await refreshProducts();
     } catch (caught) { setMutationError(caught instanceof Error ? caught.message : "تعذر إنشاء المنتج."); }
     finally { setSaving(false); }
@@ -63,9 +113,13 @@ export default function AdminView() {
   useEffect(() => {
     if (authLoading || user?.role !== "admin") return;
     let active = true;
-    getProducts({ limit: 100 })
-      .then((page) => {
-        if (active) setProducts(page.items);
+    getProducts({ page: 1, limit: PAGE_SIZE })
+      .then((result) => {
+        if (!active) return;
+        setProducts(result.items);
+        setTotal(result.metadata.total);
+        setNumberOfPages(Math.max(1, result.metadata.numberOfPages));
+        setPage(result.metadata.currentPage);
       })
       .catch((caught: unknown) => {
         if (active)
@@ -78,6 +132,21 @@ export default function AdminView() {
       .finally(() => {
         if (active) setLoading(false);
       });
+    return () => {
+      active = false;
+    };
+  }, [authLoading, user]);
+
+  useEffect(() => {
+    if (authLoading || user?.role !== "admin") return;
+    let active = true;
+    Promise.all([getCategories(), getBrands()])
+      .then(([categoryItems, brandItems]) => {
+        if (!active) return;
+        setCategories(categoryItems);
+        setBrands(brandItems);
+      })
+      .catch(() => undefined);
     return () => {
       active = false;
     };
@@ -133,8 +202,8 @@ export default function AdminView() {
       <div className="admin-stats">
         <div>
           <small>منتجات الكتالوج</small>
-          <b>{products.length}</b>
-          <span>المنتجات المحملة</span>
+          <b>{total}</b>
+          <span>إجمالي الكتالوج</span>
         </div>
         <div>
           <small>إيرادات تقديرية</small>
@@ -149,7 +218,7 @@ export default function AdminView() {
                 .length
             }
           </b>
-          <span>جاهز للشحن</span>
+          <span>في هذه الصفحة</span>
         </div>
         <div>
           <small>متوسط التقييم</small>
@@ -164,12 +233,80 @@ export default function AdminView() {
           <div className="admin-product-fields">
             <input required placeholder="المعرّف (مثال: pixel-9)" value={draft.id} onChange={(e) => setDraft({ ...draft, id: e.target.value })} />
             <input required placeholder="اسم المنتج" value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} />
-            <input required placeholder="العلامة التجارية" value={draft.brand} onChange={(e) => setDraft({ ...draft, brand: e.target.value })} />
-            <input required placeholder="الفئة" value={draft.category} onChange={(e) => setDraft({ ...draft, category: e.target.value })} />
+            <select required aria-label="العلامة التجارية" value={draft.brand} onChange={(e) => setDraft({ ...draft, brand: e.target.value })}>
+              <option value="">اختر العلامة التجارية</option>
+              {brands.map((brand) => (
+                <option key={brand.name} value={brand.name}>{brand.name}</option>
+              ))}
+            </select>
+            <select required aria-label="الفئة" value={draft.category} onChange={(e) => setDraft({ ...draft, category: e.target.value })}>
+              <option value="">اختر الفئة</option>
+              {categories.map((category) => (
+                <option key={category.name} value={category.name}>{category.name}</option>
+              ))}
+            </select>
             <input required type="number" min="1" step="1" placeholder="السعر (جنيه)" value={draft.price} onChange={(e) => setDraft({ ...draft, price: e.target.value })} />
             <input required type="number" min="0" step="1" placeholder="المخزون" value={draft.stock} onChange={(e) => setDraft({ ...draft, stock: e.target.value })} />
-            <input required type="url" placeholder="رابط الصورة" value={draft.image} onChange={(e) => setDraft({ ...draft, image: e.target.value })} />
+            <input type="number" min="0" max="5" step="0.1" placeholder="التقييم (0 إلى 5)" value={draft.rating} onChange={(e) => setDraft({ ...draft, rating: e.target.value })} />
             <input required placeholder="الوصف" value={draft.description} onChange={(e) => setDraft({ ...draft, description: e.target.value })} />
+            {draft.images.map((image, index) => (
+              <div className="admin-repeat" key={`image-${index}`}>
+                <input
+                  required={index === 0}
+                  type="url"
+                  placeholder={index === 0 ? "رابط الصورة الرئيسية" : "رابط صورة إضافية"}
+                  value={image}
+                  onChange={(e) => updateDraftImages(index, e.target.value)}
+                />
+                {draft.images.length > 1 && (
+                  <button
+                    type="button"
+                    aria-label="حذف الصورة"
+                    onClick={() => setDraft((current) => ({
+                      ...current,
+                      images: current.images.filter((_, position) => position !== index),
+                    }))}
+                  >
+                    حذف
+                  </button>
+                )}
+              </div>
+            ))}
+            <button
+              type="button"
+              className="admin-repeat-add"
+              onClick={() => setDraft((current) => ({ ...current, images: [...current.images, ""] }))}
+            >
+              إضافة صورة
+            </button>
+            {draft.features.map((feature, index) => (
+              <div className="admin-repeat" key={`feature-${index}`}>
+                <input
+                  placeholder={`ميزة ${index + 1}`}
+                  value={feature}
+                  onChange={(e) => updateDraftFeatures(index, e.target.value)}
+                />
+                {draft.features.length > 1 && (
+                  <button
+                    type="button"
+                    aria-label="حذف الميزة"
+                    onClick={() => setDraft((current) => ({
+                      ...current,
+                      features: current.features.filter((_, position) => position !== index),
+                    }))}
+                  >
+                    حذف
+                  </button>
+                )}
+              </div>
+            ))}
+            <button
+              type="button"
+              className="admin-repeat-add"
+              onClick={() => setDraft((current) => ({ ...current, features: [...current.features, ""] }))}
+            >
+              إضافة ميزة
+            </button>
           </div>
           <button className="btn" disabled={saving}>{saving ? "جارٍ الحفظ…" : "إضافة المنتج"}</button>
         </form>
@@ -186,7 +323,7 @@ export default function AdminView() {
             </tr>
           </thead>
           <tbody>
-            {products.slice(0, 30).map((product) => (
+            {products.map((product) => (
               <tr key={product.id}>
                 <td>
                   <div className="table-product">
@@ -214,6 +351,13 @@ export default function AdminView() {
             ))}
           </tbody>
         </table>
+        {numberOfPages > 1 && (
+          <nav className="catalog-pagination" aria-label="صفحات المنتجات">
+            <button type="button" disabled={pageLoading || page <= 1} onClick={() => void goToPage(page - 1)}>السابق</button>
+            <span>صفحة {page} من {numberOfPages}</span>
+            <button type="button" disabled={pageLoading || page >= numberOfPages} onClick={() => void goToPage(page + 1)}>التالي</button>
+          </nav>
+        )}
       </div>
       <section className="table-wrap analytics-panel" dir="rtl">
         <h2>تحليلات المستخدمين</h2>

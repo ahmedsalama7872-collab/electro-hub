@@ -1,7 +1,7 @@
 import type { ObjectId } from "mongodb";
 import type { Product } from "@/lib/types";
 
-export type ProductDocument = Product & { _id: string };
+export type ProductDocument = Product & { _id: string; searchText?: string };
 export type CategoryDocument = { _id: string; name: string; count: number };
 export type BrandDocument = { _id: string; name: string; count: number };
 export type UserDocument = {

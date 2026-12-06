@@ -1,13 +1,14 @@
 import nextEnv from "@next/env";
 import { MongoClient } from "mongodb";
 import { readFile } from "node:fs/promises";
+import { buildProductSearchText } from "./arabic.mjs";
 
 nextEnv.loadEnvConfig(process.cwd());
 
 export async function createProductTextIndex(db) {
   return db.collection("products").createIndex(
-    { name: "text", brand: "text", category: "text" },
-    { name: "products_name_brand_category_text" },
+    { searchText: "text" },
+    { name: "products_name_brand_category_text", default_language: "none" },
   );
 }
 
@@ -35,8 +36,10 @@ try {
       ...product,
       inStock: product.stockStatus === "in_stock" && product.stock > 0,
       _id: product.id,
+      searchText: buildProductSearchText(product),
     })),
   );
+  await createProductTextIndex(db);
   await db.collection("categories").insertMany(
     [...categories].map(([name, count]) => ({ _id: name, name, count })),
   );

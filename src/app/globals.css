@@ -1378,10 +1378,31 @@ td:first-child {
   gap: 8px;
 }
 .admin-product-fields input,
+.admin-product-fields select,
 .admin-actions input {
   min-width: 0;
   padding: 9px 11px;
   border: 1px solid var(--line);
+  background: white;
+}
+.admin-repeat {
+  display: flex;
+  gap: 6px;
+}
+.admin-repeat input {
+  flex: 1;
+}
+.admin-repeat button,
+.admin-repeat-add {
+  padding: 6px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: white;
+  cursor: pointer;
+}
+.admin-repeat-add {
+  justify-self: start;
+  border-style: dashed;
 }
 .admin-actions {
   white-space: nowrap;
