@@ -172,9 +172,6 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
             {serverError}
           </p>
         )}
-        <small>
-          للتجربة فقط: استخدم بريداً إلكترونياً صحيحاً وكلمة مرور من 8 أحرف. استخدم بريداً يتضمن “admin” لعرض لوحة الإدارة.
-        </small>
         <div className="auth-switch">
           {signup ? "لديك حساب بالفعل؟" : "جديد في Electro Hub؟"}{" "}
           <Link href={signup ? "/login" : "/signup"}>

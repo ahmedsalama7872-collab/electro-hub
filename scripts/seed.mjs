@@ -6,9 +6,23 @@ nextEnv.loadEnvConfig(process.cwd());
 
 export async function createProductTextIndex(db) {
   return db.collection("products").createIndex(
-    { name: "text", brand: "text", category: "text" },
-    { name: "products_name_brand_category_text" },
+    { searchText: "text" },
+    { name: "products_name_brand_category_text", default_language: "none" },
   );
+}
+
+// Mirrors normalizeArabic in src/lib/product-search.ts. This script runs as
+// plain Node, so it cannot import the TypeScript module; keep the two in sync.
+function normalizeArabic(value) {
+  return value
+    .replace(/[\u0610-\u061A\u064B-\u065F\u0670\u06D6-\u06ED]/g, "")
+    .replace(/\u0640/g, "")
+    .replace(/[\u0622\u0623\u0625\u0671]/g, "\u0627")
+    .replace(/\u0649/g, "\u064A")
+    .replace(/\u0629/g, "\u0647")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLowerCase();
 }
 
 const uri = process.env.MONGODB_URI;
@@ -35,8 +49,12 @@ try {
       ...product,
       inStock: product.stockStatus === "in_stock" && product.stock > 0,
       _id: product.id,
+      searchText: normalizeArabic(
+        `${product.name} ${product.brand} ${product.category}`,
+      ),
     })),
   );
+  await createProductTextIndex(db);
   await db.collection("categories").insertMany(
     [...categories].map(([name, count]) => ({ _id: name, name, count })),
   );

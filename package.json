@@ -6,6 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "seed": "node scripts/seed.mjs",
+    "promote-admin": "node scripts/promote-admin.mjs",
     "start": "next start",
     "lint": "eslint"
   },
