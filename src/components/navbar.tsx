@@ -74,7 +74,8 @@ export function Navbar() {
   const isProductsRoute = pathname === "/products" || pathname.startsWith("/products/");
 
   useEffect(() => {
-    setSearchOpen(false);
+    const frame = window.requestAnimationFrame(() => setSearchOpen(false));
+    return () => window.cancelAnimationFrame(frame);
   }, [pathname]);
 
   function submitSearch(event: FormEvent<HTMLFormElement>) {
@@ -88,8 +89,8 @@ export function Navbar() {
     <>
       <div className="topbar">
         <div className="wrap topbar-inner">
-          <span>♧ &nbsp;Free shipping on orders over 500 EGP</span>
-          <span>New arrivals, chosen with care</span>
+          <span>♧ &nbsp;شحن مجاني للطلبات التي تتجاوز 500 جنيه</span>
+          <span>وصل حديثاً، باختيارات مدروسة</span>
           <span>+1 (800) 123-4567 &nbsp;·&nbsp; support@electrohub.com</span>
         </div>
       </div>

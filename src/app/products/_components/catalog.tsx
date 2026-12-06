@@ -9,21 +9,30 @@ export default function Catalog() {
   const { error: storeError } = useStore();
   const query = useSearchParams();
   const [search, setSearch] = useState(query.get("q") ?? "");
+  const [debouncedSearch, setDebouncedSearch] = useState(query.get("q") ?? "");
   const [category, setCategory] = useState(query.get("category") ?? "");
   const [brand, setBrand] = useState("");
   const [shown, setShown] = useState<Product[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
   const [brands, setBrands] = useState<string[]>([]);
   const [resultCount, setResultCount] = useState(0);
+  const [page, setPage] = useState(1);
+  const [numberOfPages, setNumberOfPages] = useState(1);
   const lastSentTerm = useRef("");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   useEffect(() => {
+    const timer = window.setTimeout(() => {
+      setDebouncedSearch(search);
+      setPage(1);
+    }, 300);
+    return () => window.clearTimeout(timer);
+  }, [search]);
+  useEffect(() => {
+    const controller = new AbortController();
     let active = true;
-    setLoading(true);
-    setError("");
     Promise.all([
-      getProducts({ keyword: search, category, brand, limit: 100 }),
+      getProducts({ keyword: debouncedSearch, category, brand, page, limit: 24 }, controller.signal),
       getCategories(),
       getBrands(),
     ])
@@ -31,11 +40,12 @@ export default function Catalog() {
         if (!active) return;
         setShown(page.items);
         setResultCount(page.metadata.total);
+        setNumberOfPages(page.metadata.numberOfPages);
         setCategories(categoryItems.map((item) => item.name));
         setBrands(brandItems.map((item) => item.name));
       })
       .catch((caught: unknown) => {
-        if (active)
+        if (active && !(caught instanceof DOMException && caught.name === "AbortError"))
           setError(
             caught instanceof Error
               ? caught.message
@@ -47,8 +57,9 @@ export default function Catalog() {
       });
     return () => {
       active = false;
+      controller.abort();
     };
-  }, [search, category, brand]);
+  }, [debouncedSearch, category, brand, page]);
   useEffect(() => {
     const textTerm = search.trim();
     const filterTerm = category.trim()
@@ -67,48 +78,50 @@ export default function Catalog() {
   }, [search, category, brand, resultCount]);
   return (
     <main className="page wrap">
-      <span className="eyebrow">THE COLLECTION</span>
+      <span className="eyebrow">تشكيلتنا</span>
       <div className="page-title">
         <div>
-          <h1>Find your next favorite.</h1>
+          <h1>اكتشف منتجك المفضل القادم.</h1>
           <p>
-            Thoughtful technology for every day. Explore our handpicked
-            selection and find the right fit.
+            تقنيات مختارة بعناية لكل يوم. تصفح مجموعتنا واعثر على ما يناسبك.
           </p>
         </div>
-        <span>{shown.length} products</span>
+        <span>{resultCount} منتج</span>
       </div>
+      <p className="catalog-result-count" aria-live="polite">
+        {resultCount} نتيجة{debouncedSearch.trim() ? ` عن «${debouncedSearch.trim()}»` : ""}
+      </p>
       <div className="filters">
         <label className="search catalog-search">
           ⌕{" "}
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search products and brands…"
+            placeholder="ابحث عن المنتجات والعلامات التجارية…"
           />
         </label>
         <select
-          aria-label="Filter by category"
+          aria-label="تصفية حسب الفئة"
           value={category}
-          onChange={(e) => setCategory(e.target.value)}
+          onChange={(e) => { setCategory(e.target.value); setPage(1); }}
         >
-          <option value="">All categories</option>
+          <option value="">جميع الفئات</option>
           {categories.map((name) => (
             <option key={name}>{name}</option>
           ))}
         </select>
         <select
-          aria-label="Filter by brand"
+          aria-label="تصفية حسب العلامة التجارية"
           value={brand}
-          onChange={(e) => setBrand(e.target.value)}
+          onChange={(e) => { setBrand(e.target.value); setPage(1); }}
         >
-          <option value="">All brands</option>
+          <option value="">جميع العلامات التجارية</option>
           {brands.map((name) => (
             <option key={name}>{name}</option>
           ))}
         </select>
       </div>
-      {loading && <p role="status">Loading products…</p>}
+      {loading && <p role="status">جارٍ تحميل المنتجات…</p>}
       {error && (
         <p className="field-error" role="alert">
           {error}
@@ -127,10 +140,15 @@ export default function Catalog() {
         </div>
       ) : !loading && !error ? (
         <div className="empty">
-          <h2>No matches found</h2>
-          <p>Try another search or category.</p>
+          <h2>لم نعثر على نتائج{debouncedSearch.trim() ? ` عن «${debouncedSearch.trim()}»` : ""}</h2>
+          <p>جرّب بحثاً أو فئة أخرى.</p>
         </div>
       ) : null}
+      {!loading && numberOfPages > 1 && <nav className="catalog-pagination" aria-label="صفحات المنتجات">
+        <button type="button" disabled={page <= 1} onClick={() => setPage((current) => current - 1)}>السابق</button>
+        <span>صفحة {page} من {numberOfPages}</span>
+        <button type="button" disabled={page >= numberOfPages} onClick={() => setPage((current) => current + 1)}>التالي</button>
+      </nav>}
     </main>
   );
 }

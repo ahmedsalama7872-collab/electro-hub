@@ -18,8 +18,6 @@ export default function Detail({ id }: { id: string }) {
 
   useEffect(() => {
     let active = true;
-    setLoading(true);
-    setError("");
     getProduct(id)
       .then(async (item) => {
         if (!active) return;
@@ -35,7 +33,7 @@ export default function Detail({ id }: { id: string }) {
           setError(
             caught instanceof Error
               ? caught.message
-              : "Unable to load this product.",
+              : "تعذر تحميل هذا المنتج.",
           );
       })
       .finally(() => {
@@ -55,23 +53,23 @@ export default function Detail({ id }: { id: string }) {
   if (loading)
     return (
       <main className="page wrap" role="status">
-        Loading product…
+        جارٍ تحميل المنتج…
       </main>
     );
   if (error || !product)
     return (
       <main className="page wrap">
         <p className="field-error" role="alert">
-          {error || "Product not found."}
+          {error || "لم يتم العثور على المنتج."}
         </p>
-        <Link href="/products">Browse products →</Link>
+        <Link href="/products">تصفح المنتجات ←</Link>
       </main>
     );
 
   return (
     <main className="page wrap">
       <div className="crumb">
-        <Link href="/">Home</Link> / <Link href="/products">Shop</Link> /{" "}
+        <Link href="/">الرئيسية</Link> / <Link href="/products">المتجر</Link> /{" "}
         {product.category}
       </div>
       <div className="detail">
@@ -82,7 +80,7 @@ export default function Detail({ id }: { id: string }) {
           <div className="thumbs">
             {product.images.map((src) => (
               <button key={src} onClick={() => setImage(src)}>
-                <img src={src} alt="Product view" />
+                <img src={src} alt="صورة المنتج" />
               </button>
             ))}
           </div>
@@ -93,7 +91,7 @@ export default function Detail({ id }: { id: string }) {
           </span>
           <h1>{product.name}</h1>
           <div className="rating">
-            <b>★★★★★</b> {product.rating.toFixed(1)} · In stock
+            <b>★★★★★</b> {product.rating.toFixed(1)} · متوفر
           </div>
           <div className="detail-price">
             {money(product.price)}{" "}
@@ -101,10 +99,10 @@ export default function Detail({ id }: { id: string }) {
           </div>
           <p>{product.description}</p>
           <p className="stock">
-            ✓ &nbsp; In stock · {product.stock} ready to ship
+            ✓ &nbsp; متوفر · {product.stock} جاهز للشحن
           </p>
           <button className="btn" onClick={() => void addToCart(product)}>
-            Add to cart&nbsp; · &nbsp;{money(product.price)}
+            أضف إلى السلة&nbsp; · &nbsp;{money(product.price)}
           </button>
           {storeError && (
             <p className="field-error" role="alert">
@@ -112,19 +110,19 @@ export default function Detail({ id }: { id: string }) {
             </p>
           )}
           <div className="detail-notes">
-            <span>♧ Free delivery over 500 EGP</span>
-            <span>↺ Easy, stress-free returns</span>
-            <span>◎ Friendly 24/7 support</span>
+            <span>♧ توصيل مجاني للطلبات فوق 500 جنيه</span>
+            <span>↺ إرجاع سهل ومريح</span>
+            <span>◎ دعم ودود على مدار الساعة</span>
           </div>
         </div>
       </div>
       <section className="section">
         <div className="section-heading">
           <div>
-            <span className="eyebrow">YOU MAY ALSO LIKE</span>
-            <h2>Similar finds.</h2>
+            <span className="eyebrow">قد يعجبك أيضاً</span>
+            <h2>منتجات مشابهة.</h2>
           </div>
-          <Link href="/products">Shop all →</Link>
+          <Link href="/products">تسوق الجميع ←</Link>
         </div>
         {similar.length ? (
           <div className="product-grid">
@@ -133,7 +131,7 @@ export default function Detail({ id }: { id: string }) {
             ))}
           </div>
         ) : (
-          <p role="status">No similar products found.</p>
+          <p role="status">لم نعثر على منتجات مشابهة.</p>
         )}
       </section>
     </main>

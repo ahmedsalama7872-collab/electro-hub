@@ -11,7 +11,7 @@ export function ProductCard({ product }: { product: Product }) {
       <button
         className={`heart ${saved ? "saved" : ""}`}
         onClick={() => void toggleWishlist(product)}
-        aria-label={saved ? "Remove from wishlist" : "Save to wishlist"}
+        aria-label={saved ? "إزالة من المفضلة" : "أضف إلى المفضلة"}
       >
         {saved ? "♥" : "♡"}
       </button>
@@ -32,7 +32,7 @@ export function ProductCard({ product }: { product: Product }) {
               <b>★★★★★</b> {product.rating.toFixed(1)}
             </>
           ) : (
-            <span>Picked for you</span>
+            <span>اختيار مميز لك</span>
           )}
         </div>
         <div className="price-line">
@@ -42,7 +42,7 @@ export function ProductCard({ product }: { product: Product }) {
           )}
         </div>
         <button className="add-button" onClick={() => void addToCart(product)}>
-          ＋ Add to cart
+          ＋ أضف إلى السلة
         </button>
       </div>
     </article>

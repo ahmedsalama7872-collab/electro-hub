@@ -74,13 +74,28 @@ function json(method: string, data?: unknown): RequestInit {
 
 export async function getProducts(
   query: ProductQuery = {},
+  signal?: AbortSignal,
 ): Promise<ProductPage> {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(query)) {
     if (value !== undefined && value !== "") params.set(key, String(value));
   }
   const suffix = params.size ? `?${params.toString()}` : "";
-  return request<ProductPage>(`/api/products${suffix}`);
+  return request<ProductPage>(`/api/products${suffix}`, { signal });
+}
+
+export async function createProduct(product: Omit<Product, "id"> & { id: string }): Promise<Product> {
+  const data = await request<{ product: Product }>("/api/products", json("POST", product));
+  return data.product;
+}
+
+export async function updateProduct(id: string, changes: Partial<Omit<Product, "id">>): Promise<Product> {
+  const data = await request<{ product: Product }>(`/api/products/${encodeURIComponent(id)}`, json("PATCH", changes));
+  return data.product;
+}
+
+export async function deleteProduct(id: string): Promise<void> {
+  await request<{ deleted: boolean }>(`/api/products/${encodeURIComponent(id)}`, json("DELETE"));
 }
 
 export async function getProduct(id: string): Promise<Product> {

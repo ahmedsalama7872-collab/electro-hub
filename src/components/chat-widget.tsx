@@ -72,11 +72,14 @@ export function ChatWidget() {
   return (
     <div className="chat">
       <button className="chat-button" onClick={() => setOpen(!open)}>
-        {open ? "×" : "✳  Need a hand?"}
+        {open ? "×" : "✳  هل تحتاج إلى مساعدة؟"}
       </button>
       {open && (
-        <div className="chat-panel">
-          <b>Electro Hub assistant</b>
+        <div className="chat-panel" role="dialog" aria-label="مساعد Electro Hub">
+          <div className="chat-panel-header">
+            <b>مساعد Electro Hub</b>
+            <button type="button" className="chat-panel-close" onClick={() => setOpen(false)} aria-label="إغلاق المحادثة">×</button>
+          </div>
           <div className="chat-messages" aria-live="polite">
             {messages.map((message, index) => (
               <div
@@ -129,18 +132,18 @@ export function ChatWidget() {
               value={input}
               onChange={(event) => setInput(event.target.value)}
               placeholder="اسأل عن منتج…"
-              aria-label="Ask a question"
+              aria-label="اكتب سؤالك"
               disabled={sending}
             />
             <button
               type="submit"
               disabled={!input.trim() || sending}
-              aria-label="Send"
+              aria-label="إرسال"
             >
               ↑
             </button>
           </form>
-          <small>Shopping help, whenever you need it.</small>
+          <small>مساعدة تسوق متى احتجت إليها.</small>
         </div>
       )}
     </div>

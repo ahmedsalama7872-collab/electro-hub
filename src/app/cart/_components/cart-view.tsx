@@ -11,25 +11,25 @@ export default function CartView() {
   if (loading)
     return (
       <main className="page wrap" role="status">
-        Loading your cart…
+        جارٍ تحميل سلتك…
       </main>
     );
   if (!user)
     return (
       <main className="page wrap">
-        <h1>Shopping cart</h1>
+        <h1>سلة التسوق</h1>
         <div className="empty">
-          <p>Sign in to view and manage your cart.</p>
+          <p>سجل الدخول لعرض سلتك وإدارتها.</p>
           <Link className="primary-link" href="/login">
-            Sign in →
+            تسجيل الدخول ←
           </Link>
         </div>
       </main>
     );
   return (
     <main className="page wrap">
-      <span className="eyebrow">YOUR BAG</span>
-      <h1>Shopping cart</h1>
+      <span className="eyebrow">حقيبتك</span>
+      <h1>سلة التسوق</h1>
       {error && (
         <p className="field-error" role="alert">
           {error}
@@ -65,39 +65,39 @@ export default function CartView() {
                   className="remove"
                   onClick={() => void setQuantity(id, 0)}
                 >
-                  Remove
+                  إزالة
                 </button>
               </article>
             ))}
           </div>
           <aside className="summary">
-            <h2>Order summary</h2>
+            <h2>ملخص الطلب</h2>
             <div>
-              <span>Subtotal</span>
+              <span>المجموع الفرعي</span>
               <b>{money(total)}</b>
             </div>
             <div>
-              <span>Shipping</span>
-              <b>{total >= 500 ? "Free" : money(120)}</b>
+              <span>الشحن</span>
+              <b>{total >= 500 ? "مجاني" : money(120)}</b>
             </div>
             <hr />
             <div>
-              <strong>Total</strong>
+              <strong>الإجمالي</strong>
               <strong>{money(total + (total >= 500 ? 0 : 120))}</strong>
             </div>
             <Link className="btn" href="/checkout">
-              Continue to checkout
+              متابعة إتمام الطلب
             </Link>
-            <small>Checkout is a demo experience.</small>
+            <small>إتمام الطلب تجربة توضيحية.</small>
           </aside>
         </div>
       ) : (
         <div className="empty">
           <span>♧</span>
-          <h2>Your bag is taking a little break.</h2>
-          <p>Find something good for your everyday.</p>
+          <h2>سلتك فارغة حالياً.</h2>
+          <p>اكتشف ما يجعل يومك أفضل.</p>
           <Link className="primary-link" href="/products">
-            Explore the collection →
+            اكتشف التشكيلة ←
           </Link>
         </div>
       )}

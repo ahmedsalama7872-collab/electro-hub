@@ -10,34 +10,33 @@ export function Footer() {
             </b>
           </Link>
           <p>
-            Good technology, chosen with care. Find the devices that make
-            everyday a little better.
+            تقنية مختارة بعناية. اكتشف الأجهزة التي تجعل يومك أفضل.
           </p>
         </div>
         <div>
-          <strong>Discover</strong>
-          <Link href="/products">Shop all</Link>
-          <Link href="/products">Categories</Link>
-          <Link href="/dashboard">My account</Link>
+          <strong>اكتشف</strong>
+          <Link href="/products">تسوق جميع المنتجات</Link>
+          <Link href="/products">الفئات</Link>
+          <Link href="/dashboard">حسابي</Link>
         </div>
         <div>
-          <strong>Here to help</strong>
-          <a href="mailto:support@electrohub.com">Contact us</a>
-          <span>Delivery &amp; returns</span>
-          <span>Customer support · 24/7</span>
+          <strong>نحن هنا لمساعدتك</strong>
+          <a href="mailto:support@electrohub.com">اتصل بنا</a>
+          <span>التوصيل والإرجاع</span>
+          <span>دعم العملاء · على مدار الساعة</span>
         </div>
         <div>
-          <strong>A little good news.</strong>
-          <p>Get new arrivals and thoughtful picks in your inbox.</p>
+          <strong>أخبار رائعة لك.</strong>
+          <p>استقبل أحدث المنتجات واختياراتنا المميزة.</p>
           <form className="newsletter">
-            <input type="email" placeholder="Your email address" />
+            <input type="email" placeholder="بريدك الإلكتروني" />
             <button>→</button>
           </form>
         </div>
       </div>
       <div className="wrap footer-bottom">
-        © 2026 Electro Hub. All rights reserved.{" "}
-        <span>Product photos: Amazon Berkeley Objects · CC BY 4.0</span>
+        © 2026 Electro Hub. جميع الحقوق محفوظة.{" "}
+        <span>صور المنتجات: Amazon Berkeley Objects · CC BY 4.0</span>
       </div>
     </footer>
   );

@@ -78,23 +78,22 @@ export default function Home() {
       <section className="hero wrap">
         <div className="hero-photo" />
         <div className="hero-copy">
-          <span className="eyebrow">— &nbsp; TECH THAT MOVES YOU</span>
+          <span className="eyebrow">— &nbsp; تقنية تلهمك</span>
           <h1>
-            Upgrade your
+            ارتقِ بتجربتك
             <br />
-            everyday.
+            اليومية.
           </h1>
           <p>
-            Discover the devices that keep you connected, productive, and ready
-            for what’s next.
+            اكتشف الأجهزة التي تبقيك متصلاً ومنتجاً ومستعداً لكل جديد.
           </p>
           <Link className="primary-link" href="/products">
-            Explore computers <b>↗</b>
+            اكتشف أجهزة الكمبيوتر <b>↗</b>
           </Link>
-          <small>CURATED FOR YOU &nbsp; · &nbsp; 01 — 03</small>
+          <small>اختيارات مميزة لك &nbsp; · &nbsp; 01 — 03</small>
         </div>
         <span className="hero-label">
-          ELECTRO HUB &nbsp; • &nbsp; COMPUTERS
+          ELECTRO HUB &nbsp; • &nbsp; أجهزة الكمبيوتر
         </span>
       </section>
       {(recommendationsLoading || recommendations.length > 0) && (
@@ -127,27 +126,27 @@ export default function Home() {
       <section className="trust wrap">
         <div>
           <i>01</i>
-          <b>Curated with care</b>
-          <small>Technology for real life</small>
+          <b>اختيارات بعناية</b>
+          <small>تقنية لحياتك اليومية</small>
         </div>
         <div>
           <i>02</i>
-          <b>Simple, secure checkout</b>
-          <small>A smoother way to shop</small>
+          <b>دفع بسيط وآمن</b>
+          <small>تجربة تسوق أسهل</small>
         </div>
         <div>
           <i>03</i>
-          <b>Support when you need it</b>
-          <small>Real help, every step</small>
+          <b>دعم عند الحاجة</b>
+          <small>مساعدة حقيقية في كل خطوة</small>
         </div>
       </section>
       <section className="section wrap">
         <div className="section-heading">
           <div>
-            <span className="eyebrow">MADE FOR YOUR EVERYDAY</span>
-            <h2>A good place to start.</h2>
+            <span className="eyebrow">مصممة ليومك</span>
+            <h2>ابدأ من هنا.</h2>
           </div>
-          <Link href="/products">All categories&nbsp; →</Link>
+          <Link href="/products">كل الفئات&nbsp; ←</Link>
         </div>
         <div className="category-grid">
           {categories.slice(0, 4).map((item, index) => (
@@ -158,7 +157,7 @@ export default function Home() {
             >
               <span>{["⌨", "▯", "♫", "◷"][index]}</span>
               <b>{item.name}</b>
-              <small>{item.count} carefully selected products</small>
+              <small>{item.count} منتج مختار بعناية</small>
               <i>↗</i>
             </Link>
           ))}
@@ -167,13 +166,13 @@ export default function Home() {
       <section className="section wrap">
         <div className="section-heading">
           <div>
-            <span className="eyebrow">GOOD THINGS, PICKED FOR YOU</span>
-            <h2>Explore the ABO collection.</h2>
+            <span className="eyebrow">اختيارات رائعة لك</span>
+            <h2>اكتشف مجموعة Electro Hub.</h2>
           </div>
-          <Link href="/products">Explore all products&nbsp; →</Link>
+          <Link href="/products">اكتشف جميع المنتجات&nbsp; ←</Link>
         </div>
         <div className="product-grid">
-          {loading && <p role="status">Loading featured products…</p>}
+          {loading && <p role="status">جارٍ تحميل المنتجات المميزة…</p>}
           {error && (
             <p className="field-error" role="alert">
               {error}
@@ -193,28 +192,27 @@ export default function Home() {
       </section>
       <section className="promo wrap">
         <div>
-          <span className="eyebrow">THE LITTLE THINGS, INCLUDED</span>
+          <span className="eyebrow">تفاصيل صغيرة تصنع الفرق</span>
           <h2>
-            Good service comes
+            خدمة رائعة تأتي
             <br />
-            with the good stuff.
+            مع كل ما تحتاجه.
           </h2>
           <p>
-            Free delivery over 500 EGP, easy returns, and real people ready to
-            help.
+            توصيل مجاني فوق 500 جنيه، وإرجاع سهل، وفريق جاهز لمساعدتك.
           </p>
           <Link className="primary-link" href="/products">
-            Find your next favorite <b>↗</b>
+            اكتشف منتجك المفضل القادم <b>↗</b>
           </Link>
         </div>
         <div className="promo-art">
           <span>✳</span>
           <b>
-            GOOD
+            اختيارات
             <br />
-            CHOICES.
+            رائعة.
           </b>
-          <i>Electro Hub · Since day one</i>
+          <i>Electro Hub · منذ البداية</i>
         </div>
       </section>
     </main>

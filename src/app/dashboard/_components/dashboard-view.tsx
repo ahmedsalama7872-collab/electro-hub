@@ -40,7 +40,7 @@ export default function DashboardView() {
           setError(
             caught instanceof Error
               ? caught.message
-              : "Unable to load your dashboard.",
+              : "تعذر تحميل لوحة حسابك.",
           );
       })
       .finally(() => {
@@ -54,7 +54,7 @@ export default function DashboardView() {
   if (authLoading || (user && loading))
     return (
       <main className="page wrap" role="status">
-        Loading your dashboard…
+        جارٍ تحميل لوحة حسابك…
       </main>
     );
   if (!user) return null;
@@ -69,20 +69,20 @@ export default function DashboardView() {
 
   return (
     <main className="page wrap">
-      <span className="eyebrow">YOUR ELECTRO HUB</span>
-      <h1>Good to see you, {user.name}.</h1>
-      <p>Your home for the things that make every day a little better.</p>
+      <span className="eyebrow">حسابك في Electro Hub</span>
+      <h1>سعداء برؤيتك، {user.name}.</h1>
+      <p>مكانك لكل ما يجعل يومك أفضل.</p>
       <div className="dash-stats">
         <div>
-          <small>MEMBER SINCE</small>
+          <small>عضو منذ</small>
           <b>{new Date(user.createdAt).getFullYear()}</b>
         </div>
         <div>
-          <small>RECENTLY VIEWED</small>
-          <b>{recent.length} products</b>
+          <small>شوهدت مؤخراً</small>
+          <b>{recent.length} منتج</b>
         </div>
         <div>
-          <small>YOUR ACCOUNT</small>
+          <small>حسابك</small>
           <b>{user.email}</b>
         </div>
         <button
@@ -92,19 +92,19 @@ export default function DashboardView() {
               .catch(() => undefined)
           }
         >
-          Sign out
+          تسجيل الخروج
         </button>
       </div>
       {orders.length > 0 && (
         <section className="section table-wrap">
-          <h2>Recent orders</h2>
+          <h2>الطلبات الأخيرة</h2>
           <table>
             <thead>
               <tr>
-                <th>Order</th>
-                <th>Date</th>
-                <th>Items</th>
-                <th>Total</th>
+                <th>الطلب</th>
+                <th>التاريخ</th>
+                <th>المنتجات</th>
+                <th>الإجمالي</th>
               </tr>
             </thead>
             <tbody>
@@ -125,8 +125,8 @@ export default function DashboardView() {
       <section className="section">
         <div className="section-heading">
           <div>
-            <span className="eyebrow">PICK UP WHERE YOU LEFT OFF</span>
-            <h2>Recently viewed.</h2>
+            <span className="eyebrow">تابع من حيث وصلت</span>
+            <h2>شوهدت مؤخراً.</h2>
           </div>
         </div>
         {recent.length ? (
@@ -137,8 +137,8 @@ export default function DashboardView() {
           </div>
         ) : (
           <div className="empty compact">
-            <p>Products you visit will show up here.</p>
-            <Link href="/products">Explore products →</Link>
+            <p>ستظهر هنا المنتجات التي تزورها.</p>
+            <Link href="/products">اكتشف المنتجات ←</Link>
           </div>
         )}
       </section>
