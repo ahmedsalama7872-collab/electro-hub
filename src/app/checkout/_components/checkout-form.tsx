@@ -54,7 +54,7 @@ export default function CheckoutForm() {
       );
     } catch (caught) {
       setError(
-        caught instanceof Error ? caught.message : "تعذر إتمام الطلب.",
+        caught instanceof Error ? caught.message : "We couldn't place the order.",
       );
     } finally {
       setSubmitting(false);
@@ -64,17 +64,17 @@ export default function CheckoutForm() {
   if (loading)
     return (
       <main className="page wrap" role="status">
-        جارٍ تحميل صفحة إتمام الطلب…
+        Loading checkout…
       </main>
     );
   if (!user)
     return (
       <main className="page wrap">
-        <h1>إتمام الطلب</h1>
+        <h1>Checkout</h1>
         <div className="empty">
-          <p>سجل الدخول قبل إتمام الطلب.</p>
+          <p>Please sign in before checking out.</p>
           <Link className="primary-link" href="/login">
-            تسجيل الدخول ←
+            Sign in
           </Link>
         </div>
       </main>
@@ -85,16 +85,16 @@ export default function CheckoutForm() {
       <main className="page wrap">
         <div className="empty">
           <span>✓</span>
-          <h1>شكراً لطلبك.</h1>
-          <p>رقم طلبك هو {order.id}.</p>
+          <h1>Thank you for your order.</h1>
+          <p>Your order number is {order.id}.</p>
           {deliveryDetails && (
             <p>
-              سيتم توصيل الطلب إلى {deliveryDetails.name} في {deliveryDetails.address}،{" "}
+              We'll deliver to {deliveryDetails.name} at {deliveryDetails.address},{" "}
               {deliveryDetails.city}.
             </p>
           )}
           <Link className="primary-link" href="/dashboard">
-            عرض طلباتك ←
+            View your orders
           </Link>
         </div>
       </main>
@@ -105,9 +105,9 @@ export default function CheckoutForm() {
     return (
       <main className="page wrap">
         <div className="empty">
-          <h1>سلتك فارغة.</h1>
+          <h1>Your cart is empty.</h1>
           <Link className="primary-link" href="/products">
-            اكتشف التشكيلة ←
+            Explore the collection
           </Link>
         </div>
       </main>
@@ -116,8 +116,8 @@ export default function CheckoutForm() {
 
   return (
     <main className="page wrap">
-      <span className="eyebrow">أدخل بعض التفاصيل لإتمام طلبك</span>
-      <h1>إتمام الطلب</h1>
+      <span className="eyebrow">A few details and your order is on its way</span>
+      <h1>Checkout</h1>
       {error && (
         <p className="field-error" role="alert">
           {error}
@@ -125,30 +125,30 @@ export default function CheckoutForm() {
       )}
       <div className="cart-layout">
         <form className="auth-card checkout-form" onSubmit={submit}>
-          <h2>تفاصيل التوصيل</h2>
+          <h2>Delivery details</h2>
           <label>
-            الاسم الكامل
+            Full name
             <input name="name" autoComplete="name" required />
           </label>
           <label>
-            رقم الهاتف
+            Phone number
             <input name="phone" type="tel" autoComplete="tel" required />
           </label>
           <label>
-            عنوان التوصيل
+            Delivery address
             <textarea name="address" autoComplete="street-address" required />
           </label>
           <label>
-            المدينة
+            City
             <input name="city" autoComplete="address-level2" required />
           </label>
           <button className="btn" type="submit" disabled={submitting}>
-            {submitting ? "جارٍ إرسال الطلب…" : "تأكيد الطلب"}
+            {submitting ? "Placing your order…" : "Place order"}
           </button>
-          <small>لن يتم تحصيل أي مبلغ. هذه تجربة توضيحية.</small>
+          <small>No payment is taken. This is a demo store.</small>
         </form>
         <aside className="summary">
-          <h2>ملخص الطلب</h2>
+          <h2>Order summary</h2>
           {cart.map(({ id, quantity, product }) => (
             <div key={id}>
               <span>
@@ -159,15 +159,15 @@ export default function CheckoutForm() {
           ))}
           <hr />
           <div>
-              <span>المجموع الفرعي</span>
+              <span>Subtotal</span>
             <b>{money(subtotal)}</b>
           </div>
           <div>
-              <span>الشحن</span>
-              <b>{shipping === 0 ? "مجاني" : money(shipping)}</b>
+              <span>Shipping</span>
+              <b>{shipping === 0 ? "Free" : money(shipping)}</b>
           </div>
           <div>
-            <strong>الإجمالي</strong>
+            <strong>Total</strong>
             <strong>{money(subtotal + shipping)}</strong>
           </div>
         </aside>

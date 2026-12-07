@@ -226,7 +226,7 @@ async function getColdStartProducts(
         recentPurchases: {
           $ifNull: [{ $first: "$recentPopularity.purchases" }, 0],
         },
-        reason: "الأكثر رواجاً",
+        reason: "Trending now",
       },
     },
     {
@@ -247,7 +247,7 @@ async function getColdStartProducts(
 
   const newestPipeline: Document[] = [
     { $match: { ...inStock, _id: { $nin: excludedIds } } },
-    { $set: { reason: "الأكثر رواجاً" } },
+    { $set: { reason: "Trending now" } },
     { $sort: { _id: -1 } },
     { $limit: limit },
     resultProjection(),
@@ -337,7 +337,7 @@ async function getPersonalizedProducts(
                     },
                   ],
                 },
-                then: { $concat: ["لأنك بتتفرج على ", "$category"] },
+                then: { $concat: ["Because you have been browsing ", "$category"] },
               },
               {
                 case: {
@@ -346,10 +346,10 @@ async function getPersonalizedProducts(
                     { $gte: ["$brandScore", "$popularityScore"] },
                   ],
                 },
-                then: { $concat: ["لأنك مهتم بمنتجات ", "$brand"] },
+                then: { $concat: ["Because you like ", "$brand"] },
               },
             ],
-            default: "لأن عليه إقبالاً كبيراً",
+            default: "Because it is in high demand",
           },
         },
       },

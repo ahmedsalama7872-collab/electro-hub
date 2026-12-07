@@ -2,34 +2,36 @@
 import Link from "next/link";
 import { useStore } from "@/components/providers";
 import { money } from "@/lib/format";
+
 export default function CartView() {
   const { cart, setQuantity, loading, user, error } = useStore();
   const total = cart.reduce(
     (sum, item) => sum + item.product.price * item.quantity,
     0,
   );
+
   if (loading)
     return (
       <main className="page wrap" role="status">
-        جارٍ تحميل سلتك…
+        Loading your cart…
       </main>
     );
   if (!user)
     return (
       <main className="page wrap">
-        <h1>سلة التسوق</h1>
+        <h1>Your cart</h1>
         <div className="empty">
-          <p>سجل الدخول لعرض سلتك وإدارتها.</p>
+          <p>Sign in to see and manage your cart.</p>
           <Link className="primary-link" href="/login">
-            تسجيل الدخول ←
+            Sign in
           </Link>
         </div>
       </main>
     );
   return (
     <main className="page wrap">
-      <span className="eyebrow">حقيبتك</span>
-      <h1>سلة التسوق</h1>
+      <span className="eyebrow">Your bag</span>
+      <h1>Your cart</h1>
       {error && (
         <p className="field-error" role="alert">
           {error}
@@ -53,51 +55,57 @@ export default function CartView() {
                   <strong>{money(product.price)}</strong>
                 </div>
                 <div className="quantity">
-                  <button onClick={() => void setQuantity(id, quantity - 1)}>
+                  <button
+                    onClick={() => void setQuantity(id, quantity - 1)}
+                    aria-label="Decrease quantity"
+                  >
                     −
                   </button>
                   {quantity}
-                  <button onClick={() => void setQuantity(id, quantity + 1)}>
-                    ＋
+                  <button
+                    onClick={() => void setQuantity(id, quantity + 1)}
+                    aria-label="Increase quantity"
+                  >
+                    +
                   </button>
                 </div>
                 <button
                   className="remove"
                   onClick={() => void setQuantity(id, 0)}
                 >
-                  إزالة
+                  Remove
                 </button>
               </article>
             ))}
           </div>
           <aside className="summary">
-            <h2>ملخص الطلب</h2>
+            <h2>Order summary</h2>
             <div>
-              <span>المجموع الفرعي</span>
+              <span>Subtotal</span>
               <b>{money(total)}</b>
             </div>
             <div>
-              <span>الشحن</span>
-              <b>{total >= 500 ? "مجاني" : money(120)}</b>
+              <span>Shipping</span>
+              <b>{total >= 500 ? "Free" : money(120)}</b>
             </div>
             <hr />
             <div>
-              <strong>الإجمالي</strong>
+              <strong>Total</strong>
               <strong>{money(total + (total >= 500 ? 0 : 120))}</strong>
             </div>
             <Link className="btn" href="/checkout">
-              متابعة إتمام الطلب
+              Continue to checkout
             </Link>
-            <small>إتمام الطلب تجربة توضيحية.</small>
+            <small>Checkout is a demo experience.</small>
           </aside>
         </div>
       ) : (
         <div className="empty">
           <span>♧</span>
-          <h2>سلتك فارغة حالياً.</h2>
-          <p>اكتشف ما يجعل يومك أفضل.</p>
+          <h2>Your cart is empty.</h2>
+          <p>Find something that makes your day better.</p>
           <Link className="primary-link" href="/products">
-            اكتشف التشكيلة ←
+            Explore the collection
           </Link>
         </div>
       )}
