@@ -149,7 +149,6 @@ function weightedPreferenceStages(): Document[] {
         weight: {
           $switch: {
             branches: [
-              { case: { $eq: ["$type", "purchase"] }, then: 5 },
               {
                 case: {
                   $and: [
@@ -159,10 +158,15 @@ function weightedPreferenceStages(): Document[] {
                 },
                 then: -5,
               },
-              { case: { $eq: ["$type", "wishlist"] }, then: 5 },
-              { case: { $eq: ["$type", "cart"] }, then: 3 },
-              { case: { $eq: ["$type", "search"] }, then: 3 },
               { case: { $eq: ["$type", "view"] }, then: 1 },
+              // A save, a cart add, a purchase and a search are all deliberate
+              // statements of interest, so they count the same.
+              {
+                case: {
+                  $in: ["$type", ["purchase", "wishlist", "cart", "search"]],
+                },
+                then: 5,
+              },
             ],
             default: 0,
           },
