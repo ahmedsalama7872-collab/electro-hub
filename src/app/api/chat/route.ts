@@ -11,7 +11,9 @@ import type {
   CategoryDocument,
   OrderDocument,
   ProductDocument,
+  ReviewDocument,
 } from "@/lib/models";
+import { REVIEWS_COLLECTION } from "@/lib/reviews";
 
 const messageSchema = z.object({
   message: z.string().trim().min(1).max(1000),
@@ -400,6 +402,85 @@ function productsNamedInReply(
     .map((hit) => hit.product);
 }
 
+const REVIEW_CONTEXT_PRODUCT_LIMIT = 2;
+const REVIEW_CONTEXT_REVIEW_LIMIT = 3;
+const REVIEW_CONTEXT_COMMENT_LIMIT = 240;
+
+function compactComment(comment: string): string {
+  const flat = comment.replace(/\s+/gu, " ").trim();
+  return flat.length > REVIEW_CONTEXT_COMMENT_LIMIT
+    ? `${flat.slice(0, REVIEW_CONTEXT_COMMENT_LIMIT - 1)}…`
+    : flat;
+}
+
+/**
+ * The bot only ever receives the customer's text, so the reviews it is allowed
+ * to talk about have to travel with that text. This block is the only review
+ * data the model gets, and it says so: an answer about what people think has to
+ * come from a real review here, or say the product has none yet.
+ */
+async function reviewContext(message: string): Promise<string> {
+  try {
+    const db = await getDb();
+    const catalogue = await db
+      .collection<ProductDocument>("products")
+      .find({}, { projection: { id: 1, name: 1, image: 1, price: 1 } })
+      .toArray();
+    const named = productsNamedInReply(message, catalogue).slice(
+      0,
+      REVIEW_CONTEXT_PRODUCT_LIMIT,
+    );
+    if (!named.length) return "";
+    const rows = await db
+      .collection<ReviewDocument>(REVIEWS_COLLECTION)
+      .find(
+        { productId: { $in: named.map((product) => product.id) } },
+        {
+          projection: {
+            productId: 1,
+            rating: 1,
+            comment: 1,
+            authorName: 1,
+            createdAt: 1,
+          },
+        },
+      )
+      .sort({ createdAt: -1, _id: -1 })
+      .toArray();
+    const lines = named.map((product) => {
+      const productReviews = rows.filter((row) => row.productId === product.id);
+      if (!productReviews.length) {
+        return `- ${product.name}: لسه مفيش مراجعات من العملاء.`;
+      }
+      const average =
+        Math.round(
+          (productReviews.reduce((sum, row) => sum + row.rating, 0) /
+            productReviews.length) *
+            10,
+        ) / 10;
+      const recent = productReviews
+        .slice(0, REVIEW_CONTEXT_REVIEW_LIMIT)
+        .map(
+          (row) =>
+            `  * ${row.rating}/5 - ${row.authorName}: "${compactComment(row.comment)}"`,
+        );
+      return [
+        `- ${product.name}: المتوسط ${average} من 5 من ${productReviews.length} مراجعة.`,
+        ...recent,
+      ].join("\n");
+    });
+    return [
+      "[مراجعات العملاء من الموقع - دي البيانات الوحيدة المتاحة عن رأي العملاء]",
+      ...lines,
+      "لو العميل سأل عن رأي الناس أو التقييم، استخدم المراجعات المكتوبة فوق دي فقط. متخترعش رأي أو تقييم أو اسم مش موجود. لو مفيش مراجعات، قول إن لسه مفيش مراجعات على المنتج ده.",
+      "لما تدور على منتج، استخدم سؤال العميل اللي فوق النص ده بس.",
+      "[نهاية المراجعات]",
+    ].join("\n");
+  } catch {
+    return "";
+  }
+}
+
 async function replyProducts(reply: string): Promise<ChatProduct[]> {
   try {
     const db = await getDb();
@@ -442,6 +523,7 @@ async function replyFromN8n(
   message: string,
   sessionId: string,
   fallback: ChatData,
+  context: string,
 ): Promise<ChatData | null> {
   const url = process.env.N8N_CHAT_URL?.trim();
   if (!url) return null;
@@ -455,7 +537,7 @@ async function replyFromN8n(
       body: JSON.stringify({
         action: "sendMessage",
         sessionId,
-        chatInput: message,
+        chatInput: context ? `${message}\n\n${context}` : message,
       }),
       signal: AbortSignal.timeout(N8N_TIMEOUT_MS),
       cache: "no-store",
@@ -622,6 +704,7 @@ export async function POST(request: NextRequest) {
       message,
       user ? user._id.toHexString() : guestSessionId(request),
       result,
+      await reviewContext(message),
     );
     if (webhookResult) {
       result = webhookResult;
