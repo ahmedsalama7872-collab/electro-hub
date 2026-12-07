@@ -141,6 +141,8 @@ export type Review = {
   updatedAt: string;
   /** True when the signed-in visitor wrote this review. */
   mine: boolean;
+  /** Where the review photo is served from, or null when there is none. */
+  photoUrl: string | null;
 };
 export type ReviewSummary = { average: number; count: number };
 export type ProductReviews = { summary: ReviewSummary; reviews: Review[] };

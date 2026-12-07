@@ -3009,3 +3009,76 @@ tbody tr.order-row-new:hover {
     align-items: flex-start;
   }
 }
+
+.review-photo-field {
+  display: grid;
+  gap: 8px;
+}
+
+.review-photo-edit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.review-form .review-photo-pick {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border: 1px dashed var(--line);
+  border-radius: var(--r-pill);
+  background: var(--paper-2);
+  color: var(--navy);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+}
+
+.review-form .review-photo-pick:hover {
+  border-color: var(--gold);
+  color: var(--gold-deep);
+}
+
+.review-form .review-photo-pick input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.review-photo-preview {
+  width: 96px;
+  height: 96px;
+  object-fit: cover;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: #fff;
+}
+
+.review-photo-hint {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.review-photo {
+  display: inline-block;
+  margin-top: 12px;
+}
+
+.review-photo img {
+  width: 132px;
+  height: 132px;
+  object-fit: cover;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  transition: transform var(--t) var(--ease);
+}
+
+.review-photo:hover img {
+  transform: scale(1.02);
+}

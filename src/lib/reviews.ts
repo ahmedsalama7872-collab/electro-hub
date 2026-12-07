@@ -8,6 +8,8 @@ const REVIEW_PRODUCT_RECENT_INDEX = "reviews_product_recent";
 
 export const MAX_COMMENT_LENGTH = 1000;
 export const REVIEWS_PAGE_SIZE = 50;
+export const MAX_PHOTO_BYTES = 2 * 1024 * 1024;
+export const PHOTO_CONTENT_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 export const reviewInputSchema = z.object({
   rating: z
@@ -35,6 +37,7 @@ export type PublicReview = {
   createdAt: Date;
   updatedAt: Date;
   mine: boolean;
+  photoUrl: string | null;
 };
 
 function round1(value: number): number {
@@ -90,6 +93,9 @@ export function publicReview(
     createdAt: review.createdAt,
     updatedAt: review.updatedAt,
     mine: viewerId !== null && review.userId.equals(viewerId),
+    photoUrl: review.photo
+      ? `/api/reviews/${review._id.toHexString()}/photo`
+      : null,
   };
 }
 
@@ -101,7 +107,7 @@ export async function listReviews(
 ): Promise<PublicReview[]> {
   const reviews = await db
     .collection<ReviewDocument>(REVIEWS_COLLECTION)
-    .find({ productId })
+    .find({ productId }, { projection: { "photo.data": 0 } })
     .sort({ createdAt: -1, _id: -1 })
     .limit(REVIEWS_PAGE_SIZE)
     .toArray();

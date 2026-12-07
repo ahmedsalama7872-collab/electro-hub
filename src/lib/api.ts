@@ -312,6 +312,28 @@ export async function updateReview(
   return data.review;
 }
 
+export async function uploadReviewPhoto(
+  productId: string,
+  photo: Blob,
+): Promise<Review> {
+  const data = await request<{ review: Review }>(
+    `/api/products/${encodeURIComponent(productId)}/reviews/photo`,
+    {
+      method: "POST",
+      body: photo,
+      headers: { "content-type": photo.type || "image/jpeg" },
+    },
+  );
+  return data.review;
+}
+
+export async function removeReviewPhoto(productId: string): Promise<void> {
+  await request<{ deleted: boolean }>(
+    `/api/products/${encodeURIComponent(productId)}/reviews/photo`,
+    json("DELETE"),
+  );
+}
+
 export async function deleteReview(productId: string): Promise<void> {
   await request<{ deleted: boolean }>(
     `/api/products/${encodeURIComponent(productId)}/reviews`,

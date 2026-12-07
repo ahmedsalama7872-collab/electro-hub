@@ -5,14 +5,46 @@ import { useStore } from "@/components/providers";
 import {
   deleteReview,
   getProductReviews,
+  removeReviewPhoto,
   submitReview,
   updateReview,
+  uploadReviewPhoto,
 } from "@/lib/api";
 import type { ProductReviews } from "@/lib/types";
 import { StarIcon } from "@/components/icons";
 
 const MAX_COMMENT_LENGTH = 1000;
+const MAX_PHOTO_SIDE = 1400;
 const RATING_STEPS = [1, 2, 3, 4, 5];
+
+/**
+ * Shrinks a chosen photo before it leaves the browser, so a 5 MB phone picture
+ * becomes a few hundred kilobytes. Anything the browser cannot decode is sent
+ * as-is and the server decides.
+ */
+async function preparePhoto(file: File): Promise<Blob> {
+  if (!file.type.startsWith("image/")) throw new Error("Choose an image file.");
+  try {
+    const bitmap = await createImageBitmap(file);
+    const scale = Math.min(
+      1,
+      MAX_PHOTO_SIDE / Math.max(bitmap.width, bitmap.height),
+    );
+    if (scale === 1 && file.size <= 1_500_000) return file;
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(bitmap.width * scale));
+    canvas.height = Math.max(1, Math.round(bitmap.height * scale));
+    const context = canvas.getContext("2d");
+    if (!context) return file;
+    context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, "image/jpeg", 0.82),
+    );
+    return blob ?? file;
+  } catch {
+    return file;
+  }
+}
 
 function Stars({ value, size = 13 }: { value: number; size?: number }) {
   const filled = Math.round(value);
@@ -64,6 +96,9 @@ export function Reviews({
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
   const [notice, setNotice] = useState("");
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [preview, setPreview] = useState("");
+  const [removePhoto, setRemovePhoto] = useState(false);
 
   const load = useCallback(async () => {
     try {
@@ -93,6 +128,29 @@ export function Reviews({
   const shownRating = summary.count > 0 ? summary.average : productRating;
   const formOpen = Boolean(user) && (!own || editing);
 
+  async function pickPhoto(event: React.ChangeEvent<HTMLInputElement>) {
+    const file = event.target.files?.[0] ?? null;
+    setFormError("");
+    if (!file) return;
+    try {
+      const prepared = await preparePhoto(file);
+      if (preview) URL.revokeObjectURL(preview);
+      setPhotoFile(
+        new File([prepared], file.name, { type: prepared.type || file.type }),
+      );
+      setPreview(URL.createObjectURL(prepared));
+      setRemovePhoto(false);
+    } catch (caught) {
+      setFormError(messageOf(caught));
+    }
+  }
+
+  function discardPicked() {
+    if (preview) URL.revokeObjectURL(preview);
+    setPhotoFile(null);
+    setPreview("");
+  }
+
   async function save(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const trimmed = comment.trim();
@@ -106,7 +164,18 @@ export function Reviews({
     try {
       if (own) await updateReview(productId, { rating, comment: trimmed });
       else await submitReview(productId, { rating, comment: trimmed });
-      setNotice(own ? "Your review is updated." : "Thanks — your review is published.");
+      let photoNote = "";
+      try {
+        if (photoFile) await uploadReviewPhoto(productId, photoFile);
+        else if (removePhoto) await removeReviewPhoto(productId);
+      } catch (caught) {
+        photoNote = ` Your review is saved, but the photo was not: ${messageOf(caught)}`;
+      }
+      setNotice(
+        `${own ? "Your review is updated." : "Thanks — your review is published."}${photoNote}`,
+      );
+      discardPicked();
+      setRemovePhoto(false);
       setEditing(false);
       await load();
     } catch (caught) {
@@ -249,6 +318,55 @@ export function Reviews({
               required
             />
           </label>
+          <div className="review-photo-field">
+            {preview || (own?.photoUrl && !removePhoto) ? (
+              <div className="review-photo-edit">
+                <img
+                  className="review-photo-preview"
+                  src={preview || own?.photoUrl || ""}
+                  alt="Your review photo"
+                />
+                <label className="review-photo-pick">
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={pickPhoto}
+                  />
+                  <span>Replace photo</span>
+                </label>
+                <button
+                  className="review-link"
+                  type="button"
+                  onClick={photoFile ? discardPicked : () => setRemovePhoto(true)}
+                >
+                  {photoFile ? "Discard" : "Remove photo"}
+                </button>
+              </div>
+            ) : (
+              <div className="review-photo-edit">
+                <label className="review-photo-pick">
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    onChange={pickPhoto}
+                  />
+                  <span>Add a photo</span>
+                </label>
+                {removePhoto && (
+                  <button
+                    className="review-link"
+                    type="button"
+                    onClick={() => setRemovePhoto(false)}
+                  >
+                    Keep my photo
+                  </button>
+                )}
+              </div>
+            )}
+            <small className="review-photo-hint">
+              Optional. JPEG, PNG or WebP, up to 2 MB.
+            </small>
+          </div>
           {formError && (
             <p className="field-error" role="alert">
               {formError}
@@ -293,6 +411,20 @@ export function Reviews({
               </header>
               <Stars value={review.rating} />
               <p>{review.comment}</p>
+              {review.photoUrl && (
+                <a
+                  className="review-photo"
+                  href={review.photoUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                >
+                  <img
+                    src={review.photoUrl}
+                    alt={`Photo from ${review.authorName}`}
+                    loading="lazy"
+                  />
+                </a>
+              )}
             </li>
           ))}
         </ul>
