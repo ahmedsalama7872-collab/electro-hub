@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ArrowRightIcon } from "@/components/icons";
+import { ArrowRightIcon, SparkIcon } from "@/components/icons";
 
 export function Footer() {
   return (
@@ -8,7 +8,10 @@ export function Footer() {
         <div>
           <Link className="brand" href="/">
             <b>
-              Electro Hub<span>✳</span>
+              Electro Hub
+              <span>
+                <SparkIcon />
+              </span>
             </b>
           </Link>
           <p>

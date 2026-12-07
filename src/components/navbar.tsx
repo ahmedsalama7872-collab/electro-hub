@@ -10,6 +10,7 @@ import {
   HomeIcon,
   SearchIcon,
   ShopIcon,
+  SparkIcon,
   UserIcon,
 } from "@/components/icons";
 
@@ -57,7 +58,10 @@ export function Navbar() {
           <Link className="brand" href="/" aria-label="Electro Hub — home">
             <img src="/electro-logo.png" alt="" />
             <b>
-              Electro Hub<span>✳</span>
+              Electro Hub
+              <span>
+                <SparkIcon />
+              </span>
             </b>
           </Link>
           <nav className="nav" aria-label="Main navigation">
