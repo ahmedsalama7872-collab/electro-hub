@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useRef, useState, type FormEvent } from "react";
+import { usePathname } from "next/navigation";
 import Link from "next/link";
 import { money } from "@/lib/format";
 import { sendChatMessage } from "@/lib/api";
@@ -13,7 +14,21 @@ type Message = {
   quickReplies?: string[];
 };
 
+/** The product whose page the visitor is on, so the bot can answer about it by name. */
+function productIdFromPath(pathname: string | null): string | null {
+  const match = pathname?.match(/^\/products\/([^/?#]+)/u);
+  const raw = match?.[1];
+  if (!raw) return null;
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return raw;
+  }
+}
+
 export function ChatWidget() {
+  const pathname = usePathname();
+  const pageProductId = productIdFromPath(pathname);
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
@@ -41,7 +56,7 @@ export function ChatWidget() {
     setInput("");
     setSending(true);
     try {
-      const response = await sendChatMessage(trimmed, history);
+      const response = await sendChatMessage(trimmed, history, pageProductId);
       setMessages((current) => [
         ...current,
         {

@@ -17,6 +17,7 @@ import { REVIEWS_COLLECTION } from "@/lib/reviews";
 
 const messageSchema = z.object({
   message: z.string().trim().min(1).max(1000),
+  productId: z.string().trim().min(1).max(160).optional(),
   history: z
     .array(
       z.object({
@@ -481,18 +482,27 @@ function compactComment(comment: string): string {
  * data the model gets, and it says so: an answer about what people think has to
  * come from a real review here, or say the product has none yet.
  */
-async function reviewContext(message: string): Promise<string> {
+async function reviewContext(
+  message: string,
+  pageProductId?: string,
+): Promise<string> {
   try {
     const db = await getDb();
     const catalogue = await db
       .collection<ProductDocument>("products")
       .find({}, { projection: { id: 1, name: 1, image: 1, price: 1 } })
       .toArray();
-    const named = productsNamedLoose(
+    let named = productsNamedLoose(
       message,
       catalogue,
       REVIEW_CONTEXT_PRODUCT_LIMIT,
     );
+    if (!named.length && pageProductId) {
+      const pageProduct = catalogue.find(
+        (product) => product.id === pageProductId,
+      );
+      if (pageProduct) named = [pageProduct];
+    }
     if (!named.length) return "";
     const rows = await db
       .collection<ReviewDocument>(REVIEWS_COLLECTION)
@@ -705,7 +715,7 @@ export async function POST(request: NextRequest) {
       return failure(parsed.error.issues[0]?.message ?? "That message is not valid.", 400);
     }
 
-    const { message, history } = parsed.data;
+    const { message, history, productId } = parsed.data;
     const user = await optionalUser(request);
     const db = await getDb();
     const normalizedMessage = normalize(message);
@@ -773,7 +783,7 @@ export async function POST(request: NextRequest) {
       message,
       user ? user._id.toHexString() : guestSessionId(request),
       result,
-      await reviewContext(message),
+      await reviewContext(message, productId),
     );
     if (webhookResult) {
       result = webhookResult;
