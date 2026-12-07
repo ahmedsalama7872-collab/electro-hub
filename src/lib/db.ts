@@ -1,5 +1,6 @@
 import { Db, MongoClient } from "mongodb";
 import { ensureProductTextIndex } from "@/lib/product-search";
+import { ensureReviewIndexes } from "@/lib/reviews";
 
 const globalMongo = globalThis as typeof globalThis & {
   mongoClientPromise?: Promise<MongoClient>;
@@ -19,6 +20,6 @@ export async function getDb(): Promise<Db> {
   const db = process.env.MONGODB_DB
     ? client.db(process.env.MONGODB_DB)
     : client.db();
-  await ensureProductTextIndex(db);
+  await Promise.all([ensureProductTextIndex(db), ensureReviewIndexes(db)]);
   return db;
 }

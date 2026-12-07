@@ -65,3 +65,15 @@ export type EventDocument = {
   /** Whether a wishlist event added or removed the product. */
   action?: "add" | "remove";
 };
+export type ReviewDocument = {
+  _id: ObjectId;
+  productId: string;
+  userId: ObjectId;
+  /** Whole stars, 1 to 5. */
+  rating: number;
+  comment: string;
+  /** The author's display name as it was when the review was written. */
+  authorName: string;
+  createdAt: Date;
+  updatedAt: Date;
+};

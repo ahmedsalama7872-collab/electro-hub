@@ -6,6 +6,7 @@ import { optionalUser } from "@/lib/auth";
 import { productInputSchema } from "@/lib/product-schema";
 import { buildProductKeywordFilter, buildProductSearchText } from "@/lib/product-search";
 import { recountTaxonomy } from "@/lib/product-taxonomy";
+import { withReviewRatings } from "@/lib/reviews";
 import type { NextRequest } from "next/server";
 
 export async function POST(request: NextRequest) {
@@ -75,12 +76,13 @@ export async function GET(request: Request) {
     const db = await getDb();
     const collection = db.collection<ProductDocument>("products");
     const total = await collection.countDocuments(filter);
-    const items = await collection
+    const found = await collection
       .find(filter, { projection: { _id: 0, searchText: 0 } })
       .sort(sortOptions[sortKey] ?? sortOptions.featured)
       .skip((currentPage - 1) * limit)
       .limit(limit)
       .toArray();
+    const items = await withReviewRatings(db, found);
     return success(
       {
         items,

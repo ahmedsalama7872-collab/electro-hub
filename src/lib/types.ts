@@ -8,7 +8,10 @@ export type Product = {
   images: string[];
   price: number;
   old: number | null;
+  /** The review average once the product has reviews, otherwise the curated rating. */
   rating: number;
+  /** How many reviews the rating is based on. Absent on older payloads. */
+  reviewCount?: number;
   stock: number;
   stockStatus: string;
   priceStatus: string;
@@ -129,3 +132,15 @@ export type AdminOrdersResponse = {
   windowStart: string;
   serverTime: string;
 };
+export type Review = {
+  id: string;
+  rating: number;
+  comment: string;
+  authorName: string;
+  createdAt: string;
+  updatedAt: string;
+  /** True when the signed-in visitor wrote this review. */
+  mine: boolean;
+};
+export type ReviewSummary = { average: number; count: number };
+export type ProductReviews = { summary: ReviewSummary; reviews: Review[] };

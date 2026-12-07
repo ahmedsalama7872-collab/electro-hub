@@ -5,6 +5,7 @@ import { optionalUser } from "@/lib/auth";
 import { productInputSchema } from "@/lib/product-schema";
 import { buildProductSearchText } from "@/lib/product-search";
 import { recountTaxonomy } from "@/lib/product-taxonomy";
+import { withReviewRatings } from "@/lib/reviews";
 import type { NextRequest } from "next/server";
 
 export async function GET(
@@ -18,7 +19,8 @@ export async function GET(
       .collection<ProductDocument>("products")
       .findOne({ _id: id }, { projection: { _id: 0, searchText: 0 } });
     if (!product) return failure("Product not found.", 404);
-    return success({ product }, 1);
+    const [rated] = await withReviewRatings(db, [product]);
+    return success({ product: rated }, 1);
   } catch {
     return internalError();
   }
