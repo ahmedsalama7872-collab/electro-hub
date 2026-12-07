@@ -361,20 +361,56 @@ function firstWebhookString(
   return null;
 }
 
-function webhookProducts(value: unknown): ChatProduct[] | null {
-  if (!Array.isArray(value)) return null;
-  const products: ChatProduct[] = [];
-  for (const item of value) {
-    if (!isRecord(item)) continue;
-    const productId = nonEmptyString(item.productId);
-    const name = nonEmptyString(item.name);
-    const image = typeof item.image === "string" ? item.image : null;
-    const price = typeof item.price === "number" ? item.price : null;
-    if (!productId || !name || image === null || price === null) continue;
-    if (!Number.isFinite(price)) continue;
-    products.push({ productId, name, image, price });
+const REPLY_PRODUCT_LIMIT = 5;
+
+/**
+ * The bot writes product names in its own words, so the cards are built from the
+ * names that actually appear in its reply instead of from the question it was
+ * asked. Longer names are claimed first so a short name cannot take the text of
+ * a longer name that contains it, and the cards follow the order the reply
+ * mentions them. A reply that names nothing in the catalogue gets no cards.
+ */
+function productsNamedInReply(
+  reply: string,
+  catalogue: ProductDocument[],
+): ProductDocument[] {
+  const haystack = reply.toLocaleLowerCase();
+  const claimed: { start: number; end: number }[] = [];
+  const found: { start: number; product: ProductDocument }[] = [];
+  const byLength = [...catalogue].sort((a, b) => b.name.length - a.name.length);
+  for (const product of byLength) {
+    const needle = product.name.toLocaleLowerCase().trim();
+    if (!needle) continue;
+    for (let from = 0; ; ) {
+      const start = haystack.indexOf(needle, from);
+      if (start === -1) break;
+      const end = start + needle.length;
+      const taken = claimed.some((span) => start < span.end && span.start < end);
+      if (!taken) {
+        claimed.push({ start, end });
+        found.push({ start, product });
+        break;
+      }
+      from = start + 1;
+    }
   }
-  return products.length ? products : null;
+  return found
+    .sort((a, b) => a.start - b.start)
+    .slice(0, REPLY_PRODUCT_LIMIT)
+    .map((hit) => hit.product);
+}
+
+async function replyProducts(reply: string): Promise<ChatProduct[]> {
+  try {
+    const db = await getDb();
+    const catalogue = await db
+      .collection<ProductDocument>("products")
+      .find({}, { projection: { id: 1, name: 1, image: 1, price: 1 } })
+      .toArray();
+    return productsNamedInReply(reply, catalogue).map(toChatProduct);
+  } catch {
+    return [];
+  }
 }
 
 function webhookQuickReplies(value: unknown): string[] | null {
@@ -430,10 +466,7 @@ async function replyFromN8n(
     const containers = webhookContainers(payload);
     const reply = firstWebhookString(containers, ["reply", "output", "text"]);
     if (!reply) return null;
-    const products =
-      containers
-        .map((container) => webhookProducts(container.products))
-        .find((item) => item !== null) ?? fallback.products;
+    const products = await replyProducts(reply);
     const quickReplies =
       containers
         .map((container) => webhookQuickReplies(container.quickReplies))
