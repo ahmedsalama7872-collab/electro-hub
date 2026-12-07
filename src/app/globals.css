@@ -1375,6 +1375,8 @@ p {
 /* ---------- auth ---------- */
 
 .auth-page {
+  width: 75%;
+  margin: auto;
   display: grid;
   grid-template-columns: 1.05fr 1fr;
   min-height: 640px;
