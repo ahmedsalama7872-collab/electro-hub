@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useStore } from "@/components/providers";
 import { ProductCard } from "@/components/product-card";
+
 export default function WishlistView() {
   const { wishlistProducts, loading, user, error } = useStore();
   if (loading)
@@ -13,20 +14,20 @@ export default function WishlistView() {
   if (!user)
     return (
       <main className="page wrap">
-        <h1>قائمة أمنياتك.</h1>
+        <h1>Your wishlist.</h1>
         <div className="empty">
-          <p>سجل الدخول لعرض منتجاتك المحفوظة.</p>
+          <p>Sign in to see the products you saved.</p>
           <Link className="primary-link" href="/login">
-            تسجيل الدخول ←
+            Sign in
           </Link>
         </div>
       </main>
     );
   return (
     <main className="page wrap">
-      <span className="eyebrow">محفوظة لوقت لاحق</span>
-      <h1>قائمة أمنياتك.</h1>
-      <p>مجموعة صغيرة من الأشياء التي تحبها.</p>
+      <span className="eyebrow">Saved for later</span>
+      <h1>Your wishlist.</h1>
+      <p>A short list of the things you like.</p>
       {error && (
         <p className="field-error" role="alert">
           {error}
@@ -41,10 +42,10 @@ export default function WishlistView() {
       ) : (
         <div className="empty">
           <span>♡</span>
-          <h2>قائمة أمنياتك بانتظارك.</h2>
-          <p>احفظ بعض المنتجات المفضلة لتجدها بسهولة.</p>
+          <h2>Nothing saved yet.</h2>
+          <p>Save the products you love and find them here.</p>
           <Link className="primary-link" href="/products">
-            Browse products →
+            Browse products
           </Link>
         </div>
       )}

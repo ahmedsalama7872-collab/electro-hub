@@ -14,8 +14,8 @@ const authSchema = (signup: boolean) =>
     .object({
       name: z.string().optional(),
       phone: z.string().optional(),
-      email: z.string().trim().email("أدخل بريداً إلكترونياً صحيحاً."),
-      password: z.string().min(8, "يجب ألا تقل كلمة المرور عن 8 أحرف."),
+      email: z.string().trim().email("Enter a valid email address."),
+      password: z.string().min(8, "Password must be at least 8 characters."),
     })
     .superRefine((values, context) => {
       const name = values.name?.trim() ?? "";
@@ -23,14 +23,14 @@ const authSchema = (signup: boolean) =>
         context.addIssue({
           code: "custom",
           path: ["name"],
-          message: "أدخل اسمك (حرفان على الأقل).",
+          message: "Enter your name (at least 2 characters).",
         });
       }
       if (signup && (values.phone?.trim().length ?? 0) < 5) {
         context.addIssue({
           code: "custom",
           path: ["phone"],
-          message: "أدخل رقم هاتف صحيحاً.",
+          message: "Enter a valid phone number.",
         });
       }
     });
@@ -76,7 +76,7 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
       setServerError(
         error instanceof ApiError
           ? error.message
-          : "تعذر الاتصال بالمتجر. حاول مرة أخرى.",
+          : "We couldn't reach the store. Please try again.",
       );
     }
   }
@@ -84,34 +84,36 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
   return (
     <main className="auth-page">
       <div className="auth-art">
-        <span className="eyebrow">تقنية مختارة بعناية</span>
+        <span className="eyebrow">Thoughtfully chosen technology</span>
         <h1>
-          يومك،
-          <br />أصبح أفضل.
+          Your day,
+          <br />
+          only better.
         </h1>
         <p>
-          اكتشف الأجهزة التي تبقيك متصلاً ومستعداً لكل جديد.
+          Discover devices that keep you connected and ready for whatever comes
+          next.
         </p>
       </div>
       <div className="auth-card">
         <span className="eyebrow">
-          {signup ? "انضم إلى Electro Hub" : "أهلاً بعودتك"}
+          {signup ? "Join Electro Hub" : "Welcome back"}
         </span>
-        <h2>{signup ? "أنشئ حسابك." : "سعداء برؤيتك."}</h2>
+        <h2>{signup ? "Create your account." : "Good to see you."}</h2>
         <p>
           {signup
-            ? "احفظ منتجاتك المفضلة واحتفظ باختياراتك."
-            : "سجل الدخول للمتابعة إلى لوحة حسابك."}
+            ? "Save your favorite products and keep your picks in one place."
+            : "Sign in to continue to your account."}
         </p>
         <form onSubmit={handleSubmit(submit)} noValidate>
           {signup && (
             <label>
-              اسمك
+              Your name
               <input
                 autoComplete="name"
                 aria-invalid={Boolean(errors.name)}
                 {...register("name")}
-                placeholder="أحمد محمد"
+                placeholder="Ahmed Mohamed"
               />
               {errors.name && (
                 <span className="field-error">{errors.name.message}</span>
@@ -120,7 +122,7 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
           )}
           {signup && (
             <label>
-              رقم الهاتف
+              Phone number
               <input
                 type="tel"
                 autoComplete="tel"
@@ -134,7 +136,7 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
             </label>
           )}
           <label>
-              البريد الإلكتروني
+              Email address
             <input
               type="email"
               autoComplete="email"
@@ -147,13 +149,13 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
             )}
           </label>
           <label>
-              كلمة المرور
+              Password
             <input
               type="password"
               autoComplete={signup ? "new-password" : "current-password"}
               aria-invalid={Boolean(errors.password)}
               {...register("password")}
-              placeholder="8 أحرف على الأقل"
+              placeholder="At least 8 characters"
             />
             {errors.password && (
               <span className="field-error">{errors.password.message}</span>
@@ -161,10 +163,10 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
           </label>
           <button className="btn" type="submit">
             {isSubmitting
-              ? "يرجى الانتظار…"
+              ? "Please wait…"
               : signup
-                ? "إنشاء الحساب"
-                : "تسجيل الدخول"}
+                ? "Create account"
+                : "Sign in"}
           </button>
         </form>
         {serverError && (
@@ -173,9 +175,9 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
           </p>
         )}
         <div className="auth-switch">
-          {signup ? "لديك حساب بالفعل؟" : "جديد في Electro Hub؟"}{" "}
+          {signup ? "Already have an account?" : "New to Electro Hub?"}{" "}
           <Link href={signup ? "/login" : "/signup"}>
-            {signup ? "تسجيل الدخول" : "إنشاء حساب"}
+            {signup ? "Sign in" : "Create an account"}
           </Link>
         </div>
       </div>

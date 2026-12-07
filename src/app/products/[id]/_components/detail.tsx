@@ -6,6 +6,12 @@ import { getProduct, getProducts, track } from "@/lib/api";
 import { money } from "@/lib/format";
 import type { Product } from "@/lib/types";
 import { ProductCard } from "@/components/product-card";
+import {
+  CheckIcon,
+  ShieldIcon,
+  SupportIcon,
+  TruckIcon,
+} from "@/components/icons";
 
 export default function Detail({ id }: { id: string }) {
   const [product, setProduct] = useState<Product | null>(null);
@@ -33,7 +39,7 @@ export default function Detail({ id }: { id: string }) {
           setError(
             caught instanceof Error
               ? caught.message
-              : "تعذر تحميل هذا المنتج.",
+              : "We couldn't load this product.",
           );
       })
       .finally(() => {
@@ -53,23 +59,25 @@ export default function Detail({ id }: { id: string }) {
   if (loading)
     return (
       <main className="page wrap" role="status">
-        جارٍ تحميل المنتج…
+        Loading product…
       </main>
     );
   if (error || !product)
     return (
       <main className="page wrap">
         <p className="field-error" role="alert">
-          {error || "لم يتم العثور على المنتج."}
+          {error || "We couldn't find that product."}
         </p>
-        <Link href="/products">تصفح المنتجات ←</Link>
+        <Link className="primary-link" href="/products">
+          Browse products
+        </Link>
       </main>
     );
 
   return (
     <main className="page wrap">
       <div className="crumb">
-        <Link href="/">الرئيسية</Link> / <Link href="/products">المتجر</Link> /{" "}
+        <Link href="/">Home</Link> / <Link href="/products">Shop</Link> /{" "}
         {product.category}
       </div>
       <div className="detail">
@@ -79,8 +87,8 @@ export default function Detail({ id }: { id: string }) {
           </div>
           <div className="thumbs">
             {product.images.map((src) => (
-              <button key={src} onClick={() => setImage(src)}>
-                <img src={src} alt="صورة المنتج" />
+              <button key={src} onClick={() => setImage(src)} aria-label="View product image">
+                <img src={src} alt="" />
               </button>
             ))}
           </div>
@@ -91,18 +99,19 @@ export default function Detail({ id }: { id: string }) {
           </span>
           <h1>{product.name}</h1>
           <div className="rating">
-            <b>★★★★★</b> {product.rating.toFixed(1)} · متوفر
+            <b>★★★★★</b> {product.rating.toFixed(1)} · In stock
           </div>
           <div className="detail-price">
-            {money(product.price)}{" "}
+            {money(product.price)}
             {product.old !== null && <del>{money(product.old)}</del>}
           </div>
           <p>{product.description}</p>
           <p className="stock">
-            ✓ &nbsp; متوفر · {product.stock} جاهز للشحن
+            <CheckIcon width={15} height={15} /> In stock · {product.stock} ready
+            to ship
           </p>
           <button className="btn" onClick={() => void addToCart(product)}>
-            أضف إلى السلة&nbsp; · &nbsp;{money(product.price)}
+            Add to cart · {money(product.price)}
           </button>
           {storeError && (
             <p className="field-error" role="alert">
@@ -110,19 +119,25 @@ export default function Detail({ id }: { id: string }) {
             </p>
           )}
           <div className="detail-notes">
-            <span>♧ توصيل مجاني للطلبات فوق 500 جنيه</span>
-            <span>↺ إرجاع سهل ومريح</span>
-            <span>◎ دعم ودود على مدار الساعة</span>
+            <span>
+              <TruckIcon /> Free delivery on orders over EGP 500
+            </span>
+            <span>
+              <ShieldIcon /> Easy, no-fuss returns
+            </span>
+            <span>
+              <SupportIcon /> Friendly support, around the clock
+            </span>
           </div>
         </div>
       </div>
       <section className="section">
         <div className="section-heading">
           <div>
-            <span className="eyebrow">قد يعجبك أيضاً</span>
-            <h2>منتجات مشابهة.</h2>
+            <span className="eyebrow">You might also like</span>
+            <h2>Similar products.</h2>
           </div>
-          <Link href="/products">تسوق الجميع ←</Link>
+          <Link href="/products">Shop all</Link>
         </div>
         {similar.length ? (
           <div className="product-grid">
@@ -131,7 +146,7 @@ export default function Detail({ id }: { id: string }) {
             ))}
           </div>
         ) : (
-          <p role="status">لم نعثر على منتجات مشابهة.</p>
+          <p role="status">No similar products found.</p>
         )}
       </section>
     </main>

@@ -4,6 +4,7 @@ import { useSearchParams } from "next/navigation";
 import { ProductCard } from "@/components/product-card";
 import { useStore } from "@/components/providers";
 import { getBrands, getCategories, getProducts, trackSearch } from "@/lib/api";
+import { SearchIcon } from "@/components/icons";
 import type { Product } from "@/lib/types";
 export default function Catalog() {
   const { error: storeError } = useStore();
@@ -78,50 +79,53 @@ export default function Catalog() {
   }, [search, category, brand, resultCount]);
   return (
     <main className="page wrap">
-      <span className="eyebrow">تشكيلتنا</span>
+      <span className="eyebrow">Our collection</span>
       <div className="page-title">
         <div>
-          <h1>اكتشف منتجك المفضل القادم.</h1>
+          <h1>Find your next favorite.</h1>
           <p>
-            تقنيات مختارة بعناية لكل يوم. تصفح مجموعتنا واعثر على ما يناسبك.
+            Thoughtfully chosen tech for every day. Browse the collection and
+            find what fits the way you live.
           </p>
         </div>
-        <span>{resultCount} منتج</span>
+        <span>{resultCount} products</span>
       </div>
       <p className="catalog-result-count" aria-live="polite">
-        {resultCount} نتيجة{debouncedSearch.trim() ? ` عن «${debouncedSearch.trim()}»` : ""}
+        {resultCount} result{resultCount === 1 ? "" : "s"}
+        {debouncedSearch.trim() ? ` for “${debouncedSearch.trim()}”` : ""}
       </p>
       <div className="filters">
-        <label className="search catalog-search">
-          ⌕{" "}
+        <label className="search">
+          <SearchIcon />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="ابحث عن المنتجات والعلامات التجارية…"
+            placeholder="Search products and brands…"
+            aria-label="Search products"
           />
         </label>
         <select
-          aria-label="تصفية حسب الفئة"
+          aria-label="Filter by category"
           value={category}
           onChange={(e) => { setCategory(e.target.value); setPage(1); }}
         >
-          <option value="">جميع الفئات</option>
+          <option value="">All categories</option>
           {categories.map((name) => (
             <option key={name}>{name}</option>
           ))}
         </select>
         <select
-          aria-label="تصفية حسب العلامة التجارية"
+          aria-label="Filter by brand"
           value={brand}
           onChange={(e) => { setBrand(e.target.value); setPage(1); }}
         >
-          <option value="">جميع العلامات التجارية</option>
+          <option value="">All brands</option>
           {brands.map((name) => (
             <option key={name}>{name}</option>
           ))}
         </select>
       </div>
-      {loading && <p role="status">جارٍ تحميل المنتجات…</p>}
+      {loading && <p role="status">Loading products…</p>}
       {error && (
         <p className="field-error" role="alert">
           {error}
@@ -140,14 +144,17 @@ export default function Catalog() {
         </div>
       ) : !loading && !error ? (
         <div className="empty">
-          <h2>لم نعثر على نتائج{debouncedSearch.trim() ? ` عن «${debouncedSearch.trim()}»` : ""}</h2>
-          <p>جرّب بحثاً أو فئة أخرى.</p>
+          <h2>
+            No results
+            {debouncedSearch.trim() ? ` for “${debouncedSearch.trim()}”` : ""}
+          </h2>
+          <p>Try a different search term or category.</p>
         </div>
       ) : null}
-      {!loading && numberOfPages > 1 && <nav className="catalog-pagination" aria-label="صفحات المنتجات">
-        <button type="button" disabled={page <= 1} onClick={() => setPage((current) => current - 1)}>السابق</button>
-        <span>صفحة {page} من {numberOfPages}</span>
-        <button type="button" disabled={page >= numberOfPages} onClick={() => setPage((current) => current + 1)}>التالي</button>
+      {!loading && numberOfPages > 1 && <nav className="catalog-pagination" aria-label="Product pages">
+        <button type="button" disabled={page <= 1} onClick={() => setPage((current) => current - 1)}>Previous</button>
+        <span>Page {page} of {numberOfPages}</span>
+        <button type="button" disabled={page >= numberOfPages} onClick={() => setPage((current) => current + 1)}>Next</button>
       </nav>}
     </main>
   );

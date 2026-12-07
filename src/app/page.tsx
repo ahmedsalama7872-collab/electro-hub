@@ -5,27 +5,36 @@ import { ProductCard } from "@/components/product-card";
 import { useStore } from "@/components/providers";
 import { getCategories, getProducts, getRecommendations } from "@/lib/api";
 import type { Category, Product, Recommendation } from "@/lib/types";
-const categories = [
-  {
-    name: "Computers",
-    icon: "⌨",
-    detail: "Make room for big ideas",
-    tone: "sand",
-  },
-  {
-    name: "Phones & Accessories",
-    icon: "▯",
-    detail: "Your world, closer",
-    tone: "blue",
-  },
-  { name: "Audio", icon: "♫", detail: "Find your frequency", tone: "green" },
-  {
-    name: "Wearables",
-    icon: "◷",
-    detail: "A little more in sync",
-    tone: "rose",
-  },
-];
+import {
+  ArrowRightIcon,
+  ArrowUpRightIcon,
+  AudioIcon,
+  CameraIcon,
+  GamepadIcon,
+  KeyboardIcon,
+  PhoneIcon,
+  ServerIcon,
+  ShieldIcon,
+  SparkIcon,
+  SupportIcon,
+  TruckIcon,
+  WatchIcon,
+} from "@/components/icons";
+
+const tones = ["sand", "blue", "green", "rose"];
+
+function categoryIcon(name: string) {
+  const key = name.toLowerCase();
+  if (key.includes("audio")) return <AudioIcon />;
+  if (key.includes("camera")) return <CameraIcon />;
+  if (key.includes("computer") || key.includes("laptop")) return <KeyboardIcon />;
+  if (key.includes("gaming")) return <GamepadIcon />;
+  if (key.includes("phone")) return <PhoneIcon />;
+  if (key.includes("wearable") || key.includes("watch")) return <WatchIcon />;
+  if (key.includes("network") || key.includes("storage")) return <ServerIcon />;
+  return <SparkIcon />;
+}
+
 export default function Home() {
   const { error: storeError } = useStore();
   const [products, setProducts] = useState<Product[]>([]);
@@ -34,6 +43,7 @@ export default function Home() {
   const [recommendationsLoading, setRecommendationsLoading] = useState(true);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+
   useEffect(() => {
     let active = true;
     Promise.all([getProducts({ limit: 8 }), getCategories()])
@@ -47,7 +57,7 @@ export default function Home() {
           setError(
             caught instanceof Error
               ? caught.message
-              : "Unable to load the store.",
+              : "We couldn't load the store right now.",
           );
       })
       .finally(() => {
@@ -57,6 +67,7 @@ export default function Home() {
       active = false;
     };
   }, []);
+
   useEffect(() => {
     let active = true;
     getRecommendations()
@@ -73,38 +84,48 @@ export default function Home() {
       active = false;
     };
   }, []);
+
   return (
     <main>
       <section className="hero wrap">
-        <div className="hero-photo" />
+        <div className="hero-media">
+          <img src="/hero.png" alt="" />
+        </div>
         <div className="hero-copy">
-          <span className="eyebrow">— &nbsp; تقنية تلهمك</span>
+          <span className="eyebrow">Technology that inspires</span>
           <h1>
-            ارتقِ بتجربتك
+            Elevate your
             <br />
-            اليومية.
+            everyday.
           </h1>
           <p>
-            اكتشف الأجهزة التي تبقيك متصلاً ومنتجاً ومستعداً لكل جديد.
+            Discover devices that keep you connected, productive and ready for
+            whatever comes next.
           </p>
-          <Link className="primary-link" href="/products">
-            اكتشف أجهزة الكمبيوتر <b>↗</b>
-          </Link>
-          <small>اختيارات مميزة لك &nbsp; · &nbsp; 01 — 03</small>
+          <div className="hero-actions">
+            <Link className="primary-link" href="/products">
+              Shop computers
+              <ArrowRightIcon />
+            </Link>
+            <Link className="primary-link ghost" href="/products">
+              Browse everything
+            </Link>
+          </div>
         </div>
-        <span className="hero-label">
-          ELECTRO HUB &nbsp; • &nbsp; أجهزة الكمبيوتر
-        </span>
+        <span className="hero-label">Electro Hub · Computers</span>
       </section>
+
       {(recommendationsLoading || recommendations.length > 0) && (
-        <section className="section wrap" dir="rtl">
+        <section className="section wrap">
           <div className="section-heading">
             <div>
-              <h2>مقترح لك</h2>
+              <span className="eyebrow">Made for you</span>
+              <h2>Picked for you.</h2>
             </div>
+            <Link href="/products">See all products</Link>
           </div>
           {recommendationsLoading ? (
-            <div className="product-grid" aria-label="جارٍ تحميل المقترحات">
+            <div className="product-grid" aria-label="Loading recommendations">
               {Array.from({ length: 4 }, (_, index) => (
                 <div className="recommendation-skeleton" key={index} />
               ))}
@@ -114,65 +135,80 @@ export default function Home() {
               {recommendations.map((item) => (
                 <div key={item.productId}>
                   <ProductCard product={recommendationProduct(item)} />
-                  <p className="recommendation-reason" dir="rtl">
-                    {item.reason}
-                  </p>
+                  <p className="recommendation-reason">{item.reason}</p>
                 </div>
               ))}
             </div>
           )}
         </section>
       )}
+
       <section className="trust wrap">
-        <div>
-          <i>01</i>
-          <b>اختيارات بعناية</b>
-          <small>تقنية لحياتك اليومية</small>
+        <div className="trust-item">
+          <span className="trust-icon">
+            <ShieldIcon />
+          </span>
+          <div>
+            <b>Chosen with care</b>
+            <small>Technology for your everyday</small>
+          </div>
         </div>
-        <div>
-          <i>02</i>
-          <b>دفع بسيط وآمن</b>
-          <small>تجربة تسوق أسهل</small>
+        <div className="trust-item">
+          <span className="trust-icon">
+            <TruckIcon />
+          </span>
+          <div>
+            <b>Simple, safe checkout</b>
+            <small>Free delivery over EGP 500</small>
+          </div>
         </div>
-        <div>
-          <i>03</i>
-          <b>دعم عند الحاجة</b>
-          <small>مساعدة حقيقية في كل خطوة</small>
+        <div className="trust-item">
+          <span className="trust-icon">
+            <SupportIcon />
+          </span>
+          <div>
+            <b>Help when you need it</b>
+            <small>Real support at every step</small>
+          </div>
         </div>
       </section>
+
       <section className="section wrap">
         <div className="section-heading">
           <div>
-            <span className="eyebrow">مصممة ليومك</span>
-            <h2>ابدأ من هنا.</h2>
+            <span className="eyebrow">Built around your day</span>
+            <h2>Start here.</h2>
           </div>
-          <Link href="/products">كل الفئات&nbsp; ←</Link>
+          <Link href="/products">All categories</Link>
         </div>
         <div className="category-grid">
           {categories.slice(0, 4).map((item, index) => (
             <Link
-              className={`category-tile ${["sand", "blue", "green", "rose"][index]}`}
+              className={`category-tile ${tones[index % tones.length]}`}
               key={item.name}
               href={`/products?category=${encodeURIComponent(item.name)}`}
             >
-              <span>{["⌨", "▯", "♫", "◷"][index]}</span>
+              <span className="tile-icon">{categoryIcon(item.name)}</span>
               <b>{item.name}</b>
-              <small>{item.count} منتج مختار بعناية</small>
-              <i>↗</i>
+              <small>{item.count} products, handpicked</small>
+              <i>
+                <ArrowUpRightIcon />
+              </i>
             </Link>
           ))}
         </div>
       </section>
+
       <section className="section wrap">
         <div className="section-heading">
           <div>
-            <span className="eyebrow">اختيارات رائعة لك</span>
-            <h2>اكتشف مجموعة Electro Hub.</h2>
+            <span className="eyebrow">Our favorites</span>
+            <h2>Explore the Electro Hub collection.</h2>
           </div>
-          <Link href="/products">اكتشف جميع المنتجات&nbsp; ←</Link>
+          <Link href="/products">View all products</Link>
         </div>
         <div className="product-grid">
-          {loading && <p role="status">جارٍ تحميل المنتجات المميزة…</p>}
+          {loading && <p role="status">Loading featured products…</p>}
           {error && (
             <p className="field-error" role="alert">
               {error}
@@ -190,29 +226,34 @@ export default function Home() {
             ))}
         </div>
       </section>
+
       <section className="promo wrap">
         <div>
-          <span className="eyebrow">تفاصيل صغيرة تصنع الفرق</span>
+          <span className="eyebrow">Small details, big difference</span>
           <h2>
-            خدمة رائعة تأتي
+            Great service,
             <br />
-            مع كل ما تحتاجه.
+            with everything you need.
           </h2>
           <p>
-            توصيل مجاني فوق 500 جنيه، وإرجاع سهل، وفريق جاهز لمساعدتك.
+            Free delivery over EGP 500, easy returns, and a team that is always
+            ready to help.
           </p>
           <Link className="primary-link" href="/products">
-            اكتشف منتجك المفضل القادم <b>↗</b>
+            Find your next favorite
+            <ArrowUpRightIcon />
           </Link>
         </div>
         <div className="promo-art">
-          <span>✳</span>
+          <span>
+            <SparkIcon />
+          </span>
           <b>
-            اختيارات
+            Chosen
             <br />
-            رائعة.
+            with care.
           </b>
-          <i>Electro Hub · منذ البداية</i>
+          <i>Electro Hub · since day one</i>
         </div>
       </section>
     </main>

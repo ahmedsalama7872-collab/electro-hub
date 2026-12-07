@@ -144,7 +144,7 @@ function parsePriceLimit(message: string): number | null {
 }
 
 function formatPrice(price: number): string {
-  return `${price.toLocaleString("en-US")} جنيه`;
+  return `${price.toLocaleString("en-US")} EGP`;
 }
 
 async function queryNamedProducts(
@@ -229,29 +229,29 @@ async function latestOrderReply(
     .next();
   if (!order) {
     return withQuickReplies(
-      "ملقتش أوردر مسجل على حسابك لحد دلوقتي.",
+      "I can't see an order on your account yet.",
       [],
-      ["شوف المنتجات", "اسأل عن التوصيل"],
+      ["Browse products", "Ask about delivery"],
     );
   }
   const itemCount = order.items.reduce((sum, item) => sum + item.count, 0);
   const shortId = order._id.toHexString().slice(-6).toUpperCase();
-  const reply = `آخر أوردر ليك رقم ${shortId} بتاريخ ${order.createdAt.toLocaleDateString("ar-EG")}، فيه ${itemCount} منتج وإجماليه ${formatPrice(order.total)}.`;
-  return withQuickReplies(reply, [], ["اسأل عن أوردر تاني", "شوف المنتجات"]);
+  const reply = `Your latest order #${shortId} was placed on ${order.createdAt.toLocaleDateString("en-GB")} — ${itemCount} item${itemCount === 1 ? "" : "s"}, ${formatPrice(order.total)} in total.`;
+  return withQuickReplies(reply, [], ["Check another order", "Browse products"]);
 }
 
 function compareReply(products: ProductDocument[]): ChatData {
   const [first, second] = products;
   if (!first || !second) {
     return withQuickReplies(
-      "اكتب اسم المنتجين اللي عايز تقارن بينهم، وأنا أوضحلك فرق السعر.",
+      "Tell me the two products you want to compare and I'll show you the price difference.",
       products,
-      ["قارن بين سماعتين", "دور على لابتوب"],
+      ["Compare two headphones", "Find a laptop"],
     );
   }
   const difference = Math.abs(first.price - second.price);
-  const reply = `${first.name} سعره ${formatPrice(first.price)}، و${second.name} سعره ${formatPrice(second.price)}؛ الفرق بينهم ${formatPrice(difference)}.`;
-  return withQuickReplies(reply, [first, second], ["شوف منتجات أرخص", "قارن منتجين تانيين"]);
+  const reply = `${first.name} is ${formatPrice(first.price)} and ${second.name} is ${formatPrice(second.price)} — a difference of ${formatPrice(difference)}.`;
+  return withQuickReplies(reply, [first, second], ["Show cheaper products", "Compare two more"]);
 }
 
 async function queryComparedProducts(
@@ -285,9 +285,9 @@ async function fallbackRecommendations(request: NextRequest): Promise<ChatData> 
     !("data" in payload)
   ) {
     return withQuickReplies(
-      "أقدر أساعدك تلاقي منتج مناسب. قولي بتدور على إيه؟",
+      "I can help you find something that fits. What are you looking for?",
       [],
-      ["منتجات صوت", "أرخص من 3000"],
+      ["Audio products", "Under 3000"],
     );
   }
   const data = payload.data;
@@ -298,9 +298,9 @@ async function fallbackRecommendations(request: NextRequest): Promise<ChatData> 
     !Array.isArray(data.items)
   ) {
     return withQuickReplies(
-      "أقدر أساعدك تلاقي منتج مناسب. قولي بتدور على إيه؟",
+      "I can help you find something that fits. What are you looking for?",
       [],
-      ["منتجات صوت", "أرخص من 3000"],
+      ["Audio products", "Under 3000"],
     );
   }
   const items = data.items.slice(0, 4).flatMap((item) => {
@@ -316,9 +316,9 @@ async function fallbackRecommendations(request: NextRequest): Promise<ChatData> 
   });
   if (!items.length) {
     return withQuickReplies(
-      "مش لاقي ترشيحات مناسبة حاليًا، جرّب تسألني عن فئة أو سعر معين.",
+      "I don't have a good match right now — try asking about a category or a budget.",
       [],
-      ["منتجات صوت", "أرخص من 3000"],
+      ["Audio products", "Under 3000"],
     );
   }
   const db = await getDb();
@@ -327,9 +327,9 @@ async function fallbackRecommendations(request: NextRequest): Promise<ChatData> 
     .find({ _id: { $in: items } })
     .toArray();
   return withQuickReplies(
-    "دي شوية اختيارات ممكن تناسبك من ترشيحات المتجر.",
+    "Here are a few picks from the store that might suit you.",
     found.slice(0, 4),
-    ["شوف منتجات أرخص", "دور على فئة معينة"],
+    ["Show cheaper products", "Browse a category"],
   );
 }
 
@@ -356,7 +356,7 @@ async function polishReply(
           {
             role: "system",
             content:
-              "اكتب ردًا قصيرًا بالمصري في جملة أو جملتين. استخدم الحقائق الموجودة فقط في الرد الأساسي والمنتجات المسترجعة. ممنوع اختراع أو ذكر أي منتج أو سعر غير موجود في قائمة المنتجات. لا تغيّر أسماء المنتجات أو أسعارها.",
+              "Write a short reply in English, one or two sentences. Use only the facts in the base reply and the retrieved products. Never invent or mention a product or price that is not in the product list. Do not change product names or prices.",
           },
           ...history.slice(-10).map((item) => ({
             role: item.role,
@@ -407,7 +407,7 @@ export async function POST(request: NextRequest) {
     const body: unknown = await request.json().catch(() => null);
     const parsed = messageSchema.safeParse(body);
     if (!parsed.success) {
-      return failure(parsed.error.issues[0]?.message ?? "الرسالة غير صالحة.", 400);
+      return failure(parsed.error.issues[0]?.message ?? "That message is not valid.", 400);
     }
 
     const { message, history } = parsed.data;
@@ -418,17 +418,17 @@ export async function POST(request: NextRequest) {
 
     if (isGreeting(message)) {
       result = withQuickReplies(
-        "أهلاً بيك في Electro Hub! أقدر أساعدك في المنتجات والأسعار والطلبات.",
+        "Welcome to Electro Hub! I can help with products, prices and orders.",
         [],
-        ["دور على منتج", "أرخص من 3000", "فين الأوردر بتاعي"],
+        ["Find a product", "Under 3000", "Where is my order"],
       );
     } else if (isOrderQuestion(message)) {
       result = user
         ? await latestOrderReply(user._id)
         : withQuickReplies(
-            "سجّل دخولك الأول عشان أقدر أراجع آخر أوردر ليك.",
+            "Sign in first so I can look up your latest order.",
             [],
-            ["تسجيل الدخول", "اسأل عن منتج"],
+            ["Sign in", "Ask about a product"],
           );
     } else {
       const priceLimit = parsePriceLimit(message);
@@ -440,9 +440,9 @@ export async function POST(request: NextRequest) {
           .limit(4)
           .toArray();
         const reply = products.length
-          ? `لقيتلك ${products.length} منتجات أقل من ${formatPrice(priceLimit)}.`
-          : `ملقتش منتجات أقل من ${formatPrice(priceLimit)}. جرّب تزود الميزانية شوية.`;
-        result = withQuickReplies(reply, products, ["شوف منتجات أغلى", "دور على فئة"]);
+          ? `I found ${products.length} product${products.length === 1 ? "" : "s"} under ${formatPrice(priceLimit)}.`
+          : `I couldn't find anything under ${formatPrice(priceLimit)} — try a slightly higher budget.`;
+        result = withQuickReplies(reply, products, ["Show pricier options", "Browse a category"]);
       } else {
         const [taxonomyProducts, namedProducts] = await Promise.all([
           queryTaxonomyProducts(message),
@@ -458,15 +458,15 @@ export async function POST(request: NextRequest) {
           );
         } else if (taxonomyProducts.length) {
           result = withQuickReplies(
-            `دي اختيارات من ${taxonomyProducts[0]?.category ?? "المنتجات"} ممكن تعجبك.`,
+            `Here are a few ${taxonomyProducts[0]?.category ?? "products"} picks you might like.`,
             taxonomyProducts,
-            ["قارن بين منتجين", "شوف فئة تانية"],
+            ["Compare two products", "Browse another category"],
           );
         } else if (namedProducts.length) {
           result = withQuickReplies(
-            `لقيتلك ${namedProducts.length} منتجات قريبة من اللي بتدور عليه.`,
+            `I found ${namedProducts.length} product${namedProducts.length === 1 ? "" : "s"} close to what you're looking for.`,
             namedProducts.slice(0, 4),
-            ["قارن بين منتجين", "شوف منتجات أرخص"],
+            ["Compare two products", "Show cheaper products"],
           );
         } else {
           result = await fallbackRecommendations(request);

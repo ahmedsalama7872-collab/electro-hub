@@ -19,8 +19,8 @@ export function ChatWidget() {
   const [messages, setMessages] = useState<Message[]>([
     {
       role: "assistant",
-      text: "أهلاً بيك في Electro Hub! أقدر أساعدك في المنتجات والأسعار والطلبات.",
-      quickReplies: ["دور على منتج", "أرخص من 3000", "فين الأوردر بتاعي"],
+      text: "Welcome to Electro Hub! I can help you find products, compare prices, or check an order.",
+      quickReplies: ["Find a product", "Under 3000", "Where is my order"],
     },
   ]);
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -55,8 +55,8 @@ export function ChatWidget() {
         ...current,
         {
           role: "assistant",
-          text: "معلش، حصلت مشكلة بسيطة. جرّب تبعت سؤالك تاني.",
-          quickReplies: ["دور على منتج", "اسأل عن الأسعار"],
+          text: "Sorry, something went wrong. Try sending that again.",
+          quickReplies: ["Find a product", "Ask about prices"],
         },
       ]);
     } finally {
@@ -72,13 +72,13 @@ export function ChatWidget() {
   return (
     <div className="chat">
       <button className="chat-button" onClick={() => setOpen(!open)}>
-        {open ? "×" : "✳  هل تحتاج إلى مساعدة؟"}
+        {open ? "×" : "✳  Need a hand?"}
       </button>
       {open && (
-        <div className="chat-panel" role="dialog" aria-label="مساعد Electro Hub">
+        <div className="chat-panel" role="dialog" aria-label="Electro Hub assistant">
           <div className="chat-panel-header">
-            <b>مساعد Electro Hub</b>
-            <button type="button" className="chat-panel-close" onClick={() => setOpen(false)} aria-label="إغلاق المحادثة">×</button>
+            <b>Electro Hub assistant</b>
+            <button type="button" className="chat-panel-close" onClick={() => setOpen(false)} aria-label="Close chat">×</button>
           </div>
           <div className="chat-messages" aria-live="polite">
             {messages.map((message, index) => (
@@ -88,7 +88,7 @@ export function ChatWidget() {
               >
                 <p className={`chat-message ${message.role}`}>{message.text}</p>
                 {message.products && message.products.length > 0 && (
-                  <div className="chat-products" dir="rtl">
+                  <div className="chat-products">
                     {message.products.map((product) => (
                       <Link
                         className="chat-product"
@@ -105,7 +105,7 @@ export function ChatWidget() {
                   </div>
                 )}
                 {message.quickReplies && message.quickReplies.length > 0 && (
-                  <div className="chat-quick-replies" dir="rtl">
+                  <div className="chat-quick-replies">
                     {message.quickReplies.map((reply) => (
                       <button
                         key={reply}
@@ -122,7 +122,7 @@ export function ChatWidget() {
             ))}
             {sending && (
               <p className="chat-message" role="status">
-                بكتبلك رد…
+                Typing a reply…
               </p>
             )}
             <div ref={bottomRef} />
@@ -131,19 +131,19 @@ export function ChatWidget() {
             <input
               value={input}
               onChange={(event) => setInput(event.target.value)}
-              placeholder="اسأل عن منتج…"
-              aria-label="اكتب سؤالك"
+              placeholder="Ask about a product…"
+              aria-label="Type your question"
               disabled={sending}
             />
             <button
               type="submit"
               disabled={!input.trim() || sending}
-              aria-label="إرسال"
+              aria-label="Send"
             >
               ↑
             </button>
           </form>
-          <small>مساعدة تسوق متى احتجت إليها.</small>
+          <small>Shopping help, whenever you need it.</small>
         </div>
       )}
     </div>
