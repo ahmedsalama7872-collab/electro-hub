@@ -1,4 +1,4 @@
-import type { ObjectId } from "mongodb";
+import type { Binary, ObjectId } from "mongodb";
 import type { OrderStatus, Product } from "@/lib/types";
 
 export type ProductDocument = Product & { _id: string; searchText?: string };
@@ -64,4 +64,24 @@ export type EventDocument = {
   productIds?: string[];
   /** Whether a wishlist event added or removed the product. */
   action?: "add" | "remove";
+};
+export type ReviewPhoto = {
+  contentType: string;
+  byteSize: number;
+  updatedAt: Date;
+  data: Binary;
+};
+export type ReviewDocument = {
+  _id: ObjectId;
+  productId: string;
+  userId: ObjectId;
+  /** Whole stars, 1 to 5. */
+  rating: number;
+  comment: string;
+  /** The author's display name as it was when the review was written. */
+  authorName: string;
+  createdAt: Date;
+  updatedAt: Date;
+  /** The optional photo the author attached. */
+  photo?: ReviewPhoto;
 };

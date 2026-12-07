@@ -6,6 +6,7 @@ import { getProduct, getProducts, track } from "@/lib/api";
 import { money } from "@/lib/format";
 import type { Product } from "@/lib/types";
 import { ProductCard } from "@/components/product-card";
+import { Reviews } from "@/app/products/[id]/_components/reviews";
 import {
   CheckIcon,
   ShieldIcon,
@@ -132,6 +133,7 @@ export default function Detail({ id }: { id: string }) {
           </div>
         </div>
       </div>
+      <Reviews productId={product.id} productRating={product.rating} />
       <section className="section">
         <div className="section-heading">
           <div>

@@ -2747,3 +2747,338 @@ tbody tr.order-row-new:hover {
     scroll-behavior: auto !important;
   }
 }
+
+/* ---------- reviews ---------- */
+
+.review-summary {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 18px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: #fff;
+  box-shadow: var(--sh-1);
+}
+
+.review-summary > b {
+  color: var(--navy);
+  font-family: var(--font-heading);
+  font-size: 30px;
+  font-weight: 400;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.review-summary small {
+  display: block;
+  margin-top: 4px;
+  color: var(--muted-strong);
+  font-size: 11.5px;
+}
+
+.review-stars {
+  display: inline-flex;
+  gap: 2px;
+  color: #d9a44a;
+}
+
+.review-notice {
+  margin-bottom: 16px;
+  color: var(--success);
+  font-size: 12.5px;
+}
+
+.review-signin {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 26px;
+  padding: 18px 22px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--paper-2);
+}
+
+.review-signin p {
+  color: var(--ink-soft);
+  font-size: 13.5px;
+}
+
+.review-own-actions {
+  margin-bottom: 18px;
+}
+
+.review-confirm {
+  color: var(--muted-strong);
+  font-size: 12.5px;
+}
+
+.review-form {
+  display: grid;
+  gap: 14px;
+  margin-bottom: 26px;
+  padding: 22px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: #fff;
+  box-shadow: var(--sh-1);
+}
+
+.review-form-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.review-form-head h3 {
+  color: var(--navy);
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.review-picker {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.review-picker button {
+  padding: 2px;
+  border: 0;
+  background: none;
+  color: var(--navy-tint);
+  line-height: 0;
+  transition: color var(--t-fast) var(--ease), transform var(--t-fast) var(--ease);
+}
+
+.review-picker button.picked {
+  color: #d9a44a;
+}
+
+.review-picker button:hover {
+  transform: translateY(-1px);
+}
+
+.review-form label {
+  display: grid;
+  gap: 7px;
+  color: var(--ink-soft);
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+}
+
+.review-form textarea {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: var(--paper-2);
+  font-size: 14px;
+  font-weight: 400;
+  resize: vertical;
+  transition: border-color var(--t-fast) var(--ease), background-color var(--t-fast) var(--ease),
+    box-shadow var(--t-fast) var(--ease);
+}
+
+.review-form textarea:focus {
+  border-color: var(--navy-tint);
+  background: #fff;
+  box-shadow: 0 0 0 4px rgba(23, 54, 93, 0.07);
+  outline: none;
+}
+
+.review-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+
+.review-actions small {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.review-link {
+  padding: 0 0 2px;
+  border: 0;
+  border-bottom: 1px solid transparent;
+  background: none;
+  color: var(--navy);
+  font-size: 12.5px;
+  font-weight: 600;
+  transition: border-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+}
+
+.review-link:hover {
+  border-color: var(--gold);
+  color: var(--gold-deep);
+}
+
+.review-link.danger:hover {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+.review-list {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.review-item {
+  padding: 18px 20px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: #fff;
+  box-shadow: var(--sh-1);
+}
+
+.review-item.mine {
+  border-color: var(--gold-soft);
+  background: #fffdf9;
+}
+
+.review-item header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  margin-bottom: 8px;
+}
+
+.review-item header b {
+  color: var(--navy);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+
+.review-you {
+  margin-left: 8px;
+  padding: 2px 8px;
+  border-radius: var(--r-pill);
+  background: var(--gold-soft);
+  color: var(--gold-deep);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.review-item header small {
+  color: var(--muted);
+  font-size: 11.5px;
+}
+
+.review-item p {
+  margin-top: 8px;
+  color: var(--ink-soft);
+  font-size: 13.5px;
+  line-height: 1.75;
+}
+
+.review-empty {
+  padding: 34px 24px;
+  border: 1px dashed var(--line);
+  border-radius: var(--r-md);
+  background: var(--paper-2);
+  color: var(--muted-strong);
+  text-align: center;
+}
+
+@media (max-width: 700px) {
+  .reviews .section-heading {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+
+  .review-summary {
+    width: 100%;
+  }
+
+  .review-signin {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}
+
+.review-photo-field {
+  display: grid;
+  gap: 8px;
+}
+
+.review-photo-edit {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+
+.review-form .review-photo-pick {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px;
+  border: 1px dashed var(--line);
+  border-radius: var(--r-pill);
+  background: var(--paper-2);
+  color: var(--navy);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+}
+
+.review-form .review-photo-pick:hover {
+  border-color: var(--gold);
+  color: var(--gold-deep);
+}
+
+.review-form .review-photo-pick input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.review-photo-preview {
+  width: 96px;
+  height: 96px;
+  object-fit: cover;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  background: #fff;
+}
+
+.review-photo-hint {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.review-photo {
+  display: inline-block;
+  margin-top: 12px;
+}
+
+.review-photo img {
+  width: 132px;
+  height: 132px;
+  object-fit: cover;
+  border: 1px solid var(--line);
+  border-radius: var(--r-sm);
+  transition: transform var(--t) var(--ease);
+}
+
+.review-photo:hover img {
+  transform: scale(1.02);
+}

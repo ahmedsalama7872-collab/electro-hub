@@ -9,7 +9,9 @@ import type {
   OrderStatus,
   Product,
   ProductPage,
+  ProductReviews,
   Recommendation,
+  Review,
   ShippingAddress,
   User,
 } from "@/lib/types";
@@ -28,6 +30,7 @@ type SignupDetails = Credentials & { name: string; phone: string };
 type OrderResult = { order: Order };
 type CartResult = { items: CartLine[] };
 type WishlistResult = { items: Product[] };
+type ReviewInput = { rating: number; comment: string };
 
 export class ApiError extends Error {
   constructor(
@@ -276,5 +279,64 @@ export async function sendChatMessage(
   return request<ChatResponse>(
     "/api/chat",
     json("POST", { message, history }),
+  );
+}
+
+export async function getProductReviews(
+  productId: string,
+): Promise<ProductReviews> {
+  return request<ProductReviews>(
+    `/api/products/${encodeURIComponent(productId)}/reviews`,
+  );
+}
+
+export async function submitReview(
+  productId: string,
+  input: ReviewInput,
+): Promise<Review> {
+  const data = await request<{ review: Review }>(
+    `/api/products/${encodeURIComponent(productId)}/reviews`,
+    json("POST", input),
+  );
+  return data.review;
+}
+
+export async function updateReview(
+  productId: string,
+  input: ReviewInput,
+): Promise<Review> {
+  const data = await request<{ review: Review }>(
+    `/api/products/${encodeURIComponent(productId)}/reviews`,
+    json("PATCH", input),
+  );
+  return data.review;
+}
+
+export async function uploadReviewPhoto(
+  productId: string,
+  photo: Blob,
+): Promise<Review> {
+  const data = await request<{ review: Review }>(
+    `/api/products/${encodeURIComponent(productId)}/reviews/photo`,
+    {
+      method: "POST",
+      body: photo,
+      headers: { "content-type": photo.type || "image/jpeg" },
+    },
+  );
+  return data.review;
+}
+
+export async function removeReviewPhoto(productId: string): Promise<void> {
+  await request<{ deleted: boolean }>(
+    `/api/products/${encodeURIComponent(productId)}/reviews/photo`,
+    json("DELETE"),
+  );
+}
+
+export async function deleteReview(productId: string): Promise<void> {
+  await request<{ deleted: boolean }>(
+    `/api/products/${encodeURIComponent(productId)}/reviews`,
+    json("DELETE"),
   );
 }
