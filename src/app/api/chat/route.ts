@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { z } from "zod";
 import type { Collection, ObjectId } from "mongodb";
 import type { NextRequest } from "next/server";
@@ -334,9 +335,6 @@ async function fallbackRecommendations(request: NextRequest): Promise<ChatData> 
 }
 
 const N8N_TIMEOUT_MS = 15_000;
-const ORDER_HISTORY_PLACEHOLDER = "[order details withheld]";
-/** Any assistant turn that mentions an order, an order number or an Arabic order word is dropped before leaving the app. */
-const ORDER_REFERENCE = /\border\b|#\s*[a-z0-9]{4,}|(اوردر|طلبية)/iu;
 
 function nonEmptyString(value: unknown): string | null {
   return typeof value === "string" && value.trim() ? value.trim() : null;
@@ -387,17 +385,26 @@ function webhookQuickReplies(value: unknown): string[] | null {
   return quickReplies.length ? quickReplies : null;
 }
 
-function historyForWebhook(history: ChatHistoryItem[]): ChatHistoryItem[] {
-  return history.map((item) =>
-    item.role === "assistant" && ORDER_REFERENCE.test(item.content)
-      ? { role: "assistant" as const, content: ORDER_HISTORY_PLACEHOLDER }
-      : item,
-  );
+/**
+ * The n8n workflow keeps its memory per sessionId, so a conversation needs one
+ * id that stays the same from turn to turn. A signed-in visitor uses their user
+ * id; anyone else gets a hash of their address and user agent, which stays put
+ * for the length of a conversation.
+ */
+function guestSessionId(request: NextRequest): string {
+  const forwarded = request.headers.get("x-forwarded-for");
+  const address =
+    forwarded?.split(",")[0]?.trim() ||
+    request.headers.get("x-real-ip")?.trim() ||
+    "unknown";
+  const agent = request.headers.get("user-agent") ?? "unknown";
+  const digest = createHash("sha256").update(`${address}|${agent}`).digest("hex");
+  return `guest-${digest.slice(0, 24)}`;
 }
 
 async function replyFromN8n(
   message: string,
-  history: ChatHistoryItem[],
+  sessionId: string,
   fallback: ChatData,
 ): Promise<ChatData | null> {
   const url = process.env.N8N_CHAT_URL?.trim();
@@ -409,7 +416,11 @@ async function replyFromN8n(
     const response = await fetch(url, {
       method: "POST",
       headers,
-      body: JSON.stringify({ message, history: historyForWebhook(history) }),
+      body: JSON.stringify({
+        action: "sendMessage",
+        sessionId,
+        chatInput: message,
+      }),
       signal: AbortSignal.timeout(N8N_TIMEOUT_MS),
       cache: "no-store",
     });
@@ -574,7 +585,11 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    const webhookResult = await replyFromN8n(message, history, result);
+    const webhookResult = await replyFromN8n(
+      message,
+      user ? user._id.toHexString() : guestSessionId(request),
+      result,
+    );
     if (webhookResult) {
       result = webhookResult;
     } else {
