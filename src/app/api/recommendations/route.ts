@@ -2,13 +2,19 @@ import { ObjectId, type Document } from "mongodb";
 import type { NextRequest } from "next/server";
 import { optionalUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
-import type { CartDocument, EventDocument, ProductDocument } from "@/lib/models";
+import type {
+  CartDocument,
+  EventDocument,
+  ProductDocument,
+  WishlistDocument,
+} from "@/lib/models";
 import { internalError, success } from "@/lib/api-response";
 
 type Preference = { _id: string; score: number };
 type WeightedPreference = Preference & { kind: "category" | "brand" };
 type SignalData = {
   eventCount: Array<{ count: number }>;
+  strongSignals: Array<{ count: number }>;
   purchased: Array<{ productIds: string[] }>;
   preferences: WeightedPreference[];
 };
@@ -31,10 +37,38 @@ const inStock = {
 
 function weightedPreferenceStages(): Document[] {
   return [
+    // One signal per distinct action, so ten views of the same product, or the
+    // same search term typed twice, cannot outvote an explicit save.
+    {
+      $group: {
+        _id: {
+          type: "$type",
+          productId: { $ifNull: ["$productId", null] },
+          term: { $ifNull: ["$term", null] },
+          action: { $ifNull: ["$action", "add"] },
+        },
+        productIds: { $first: { $ifNull: ["$productIds", []] } },
+      },
+    },
+    {
+      $project: {
+        _id: 0,
+        type: "$_id.type",
+        productId: "$_id.productId",
+        term: "$_id.term",
+        action: "$_id.action",
+        productIds: 1,
+      },
+    },
     {
       $lookup: {
         from: "products",
-        let: { productId: "$productId", term: "$term", eventType: "$type" },
+        let: {
+          productId: "$productId",
+          term: "$term",
+          eventType: "$type",
+          resultIds: "$productIds",
+        },
         pipeline: [
           {
             $match: {
@@ -50,24 +84,52 @@ function weightedPreferenceStages(): Document[] {
                     $and: [
                       { $eq: ["$$eventType", "search"] },
                       {
-                        $gt: [
-                          { $strLenCP: { $ifNull: ["$$term", ""] } },
-                          0,
-                        ],
-                      },
-                      {
-                        $gte: [
+                        $or: [
+                          // The product the search returned first, which works
+                          // for any language or phrasing.
                           {
-                            $indexOfCP: [
+                            $eq: [
+                              "$_id",
                               {
-                                $toLower: {
-                                  $concat: ["$name", " ", "$brand", " ", "$category"],
-                                },
+                                $ifNull: [
+                                  { $arrayElemAt: ["$$resultIds", 0] },
+                                  "",
+                                ],
                               },
-                              { $toLower: "$$term" },
                             ],
                           },
-                          0,
+                          // Fallback for searches recorded without results.
+                          {
+                            $and: [
+                              {
+                                $gt: [
+                                  { $strLenCP: { $ifNull: ["$$term", ""] } },
+                                  0,
+                                ],
+                              },
+                              {
+                                $gte: [
+                                  {
+                                    $indexOfCP: [
+                                      {
+                                        $toLower: {
+                                          $concat: [
+                                            "$name",
+                                            " ",
+                                            "$brand",
+                                            " ",
+                                            "$category",
+                                          ],
+                                        },
+                                      },
+                                      { $toLower: "$$term" },
+                                    ],
+                                  },
+                                  0,
+                                ],
+                              },
+                            ],
+                          },
                         ],
                       },
                     ],
@@ -88,8 +150,18 @@ function weightedPreferenceStages(): Document[] {
           $switch: {
             branches: [
               { case: { $eq: ["$type", "purchase"] }, then: 5 },
+              {
+                case: {
+                  $and: [
+                    { $eq: ["$type", "wishlist"] },
+                    { $eq: ["$action", "remove"] },
+                  ],
+                },
+                then: -5,
+              },
+              { case: { $eq: ["$type", "wishlist"] }, then: 5 },
               { case: { $eq: ["$type", "cart"] }, then: 3 },
-              { case: { $eq: ["$type", "search"] }, then: 2 },
+              { case: { $eq: ["$type", "search"] }, then: 3 },
               { case: { $eq: ["$type", "view"] }, then: 1 },
             ],
             default: 0,
@@ -137,6 +209,20 @@ async function readUserSignals(userId: ObjectId): Promise<SignalData> {
     {
       $facet: {
         eventCount: [{ $match: { ts: { $gte: since } } }, { $count: "count" }],
+        // Saves, cart adds and purchases are deliberate, so one of them is
+        // enough to personalise; a single view is not.
+        strongSignals: [
+          {
+            $match: {
+              ts: { $gte: since },
+              $or: [
+                { type: { $in: ["cart", "purchase"] } },
+                { type: "wishlist", action: { $ne: "remove" } },
+              ],
+            },
+          },
+          { $count: "count" },
+        ],
         purchased: [
           { $match: { type: "purchase", productId: { $type: "string" } } },
           { $group: { _id: null, productIds: { $addToSet: "$productId" } } },
@@ -153,11 +239,17 @@ async function readUserSignals(userId: ObjectId): Promise<SignalData> {
       db.collection<EventDocument>("events").aggregate<SignalData>(pipeline).next(),
     );
   return (
-    result ?? { eventCount: [], purchased: [], preferences: [] }
+    result ?? {
+      eventCount: [],
+      strongSignals: [],
+      purchased: [],
+      preferences: [],
+    }
   );
 }
 
 function scoreExpression(field: string, preferences: Preference[]): Document {
+  if (!preferences.length) return { $literal: 0 };
   return {
     $switch: {
       branches: preferences.map((preference) => ({
@@ -167,6 +259,36 @@ function scoreExpression(field: string, preferences: Preference[]): Document {
       default: 0,
     },
   };
+}
+
+/**
+ * Keeps the list varied: at most a third of the slots from one category, with
+ * the highest-scoring leftovers filling any gaps. One favourite phone should
+ * bring phones to the top, not fill every slot with them.
+ */
+function diversify(
+  ranked: RecommendationRecord[],
+  limit: number,
+): RecommendationRecord[] {
+  const perCategory = Math.max(1, Math.ceil(limit / 3));
+  const used = new Map<string, number>();
+  const picked: RecommendationRecord[] = [];
+  const leftovers: RecommendationRecord[] = [];
+  for (const item of ranked) {
+    if (picked.length === limit) break;
+    const taken = used.get(item.category) ?? 0;
+    if (taken < perCategory) {
+      picked.push(item);
+      used.set(item.category, taken + 1);
+    } else {
+      leftovers.push(item);
+    }
+  }
+  for (const item of leftovers) {
+    if (picked.length === limit) break;
+    picked.push(item);
+  }
+  return picked;
 }
 
 function resultProjection(): Document {
@@ -235,7 +357,7 @@ async function getColdStartProducts(
       },
     },
     { $sort: { popularity: -1, _id: -1 } },
-    { $limit: limit },
+    { $limit: Math.max(limit * 12, 100) },
     resultProjection(),
   ];
   const db = await getDb();
@@ -243,19 +365,20 @@ async function getColdStartProducts(
     .collection<ProductDocument>("products")
     .aggregate<RecommendationRecord>(pipeline)
     .toArray();
-  if (popular.length) return popular;
+  if (popular.length) return diversify(popular, limit);
 
   const newestPipeline: Document[] = [
     { $match: { ...inStock, _id: { $nin: excludedIds } } },
     { $set: { reason: "Trending now" } },
     { $sort: { _id: -1 } },
-    { $limit: limit },
+    { $limit: Math.max(limit * 12, 100) },
     resultProjection(),
   ];
-  return db
+  const newest = await db
     .collection<ProductDocument>("products")
     .aggregate<RecommendationRecord>(newestPipeline)
     .toArray();
+  return diversify(newest, limit);
 }
 
 async function getPersonalizedProducts(
@@ -337,7 +460,7 @@ async function getPersonalizedProducts(
                     },
                   ],
                 },
-                then: { $concat: ["Because you have been browsing ", "$category"] },
+                then: { $concat: ["Because you like ", "$category"] },
               },
               {
                 case: {
@@ -355,14 +478,15 @@ async function getPersonalizedProducts(
       },
     },
     { $sort: { score: -1, rating: -1, _id: -1 } },
-    { $limit: limit },
+    { $limit: Math.max(limit * 12, 100) },
     resultProjection(),
   ];
   const db = await getDb();
-  return db
+  const ranked = await db
     .collection<ProductDocument>("products")
     .aggregate<RecommendationRecord>(pipeline)
     .toArray();
+  return diversify(ranked, limit);
 }
 
 export async function GET(request: NextRequest) {
@@ -377,17 +501,21 @@ export async function GET(request: NextRequest) {
 
     const [signals, db] = await Promise.all([readUserSignals(user._id), getDb()]);
     const eventCount = signals.eventCount[0]?.count ?? 0;
-    const cart = await db
-      .collection<CartDocument>("carts")
-      .findOne({ userId: user._id }, { projection: { items: 1 } });
+    const strongSignals = signals.strongSignals[0]?.count ?? 0;
+    const [cart, wishlist] = await Promise.all([
+      db
+        .collection<CartDocument>("carts")
+        .findOne({ userId: user._id }, { projection: { items: 1 } }),
+      db
+        .collection<WishlistDocument>("wishlists")
+        .findOne({ userId: user._id }, { projection: { items: 1 } }),
+    ]);
     const cartIds = cart?.items.map((item) => item.productId) ?? [];
+    const wishlistIds = wishlist?.items ?? [];
     const purchasedIds = signals.purchased[0]?.productIds ?? [];
-    const excludedIds = [...new Set([...cartIds, ...purchasedIds])];
-
-    if (eventCount < 3) {
-      const items = await getColdStartProducts(limit, excludedIds);
-      return success({ items }, items.length);
-    }
+    const excludedIds = [
+      ...new Set([...cartIds, ...wishlistIds, ...purchasedIds]),
+    ];
 
     const categoryPreferences = signals.preferences.filter(
       (preference) => preference.kind === "category",
@@ -395,6 +523,16 @@ export async function GET(request: NextRequest) {
     const brandPreferences = signals.preferences.filter(
       (preference) => preference.kind === "brand",
     );
+
+    // Nothing to go on, or only single views so far: show what is popular.
+    if (
+      !signals.preferences.length ||
+      (eventCount < 3 && strongSignals === 0)
+    ) {
+      const items = await getColdStartProducts(limit, excludedIds);
+      return success({ items }, items.length);
+    }
+
     const items = await getPersonalizedProducts(
       limit,
       categoryPreferences,

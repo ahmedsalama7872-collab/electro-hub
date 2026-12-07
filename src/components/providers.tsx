@@ -185,6 +185,9 @@ export function Providers({ children }: { children: ReactNode }) {
             ? await apiRemoveFromWishlist(product.id)
             : await apiAddToWishlist(product.id),
         );
+        void track("wishlist", product.id, isSaved ? "remove" : "add").catch(
+          () => undefined,
+        );
       } catch (caught) {
         setWishlistProducts(previous);
         setError(messageOf(caught));

@@ -204,22 +204,29 @@ export async function getOrders(): Promise<Order[]> {
 }
 
 export async function track(
-  type: "view" | "cart" | "purchase",
+  type: "view" | "cart" | "purchase" | "wishlist",
   productId: string,
+  action?: "add" | "remove",
 ): Promise<void> {
   await request<{ event: { id: string } }>(
     "/api/events",
-    json("POST", { productId, type }),
+    json("POST", { productId, type, ...(action ? { action } : {}) }),
   );
 }
 
 export async function trackSearch(
   term: string,
   resultCount: number,
+  productIds: string[] = [],
 ): Promise<void> {
   await request<{ skipped?: boolean }>(
     "/api/events",
-    json("POST", { type: "search", term, resultCount }),
+    json("POST", {
+      type: "search",
+      term,
+      resultCount,
+      ...(productIds.length ? { productIds } : {}),
+    }),
   );
 }
 

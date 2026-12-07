@@ -73,10 +73,14 @@ export default function Catalog() {
     const timer = window.setTimeout(() => {
       if (lastSentTerm.current === term) return;
       lastSentTerm.current = term;
-      void trackSearch(term, resultCount).catch(() => undefined);
+      void trackSearch(
+        term,
+        resultCount,
+        shown.slice(0, 5).map((product) => product.id),
+      ).catch(() => undefined);
     }, 600);
     return () => window.clearTimeout(timer);
-  }, [search, category, brand, resultCount]);
+  }, [search, category, brand, resultCount, shown]);
   return (
     <main className="page wrap">
       <span className="eyebrow">Our collection</span>

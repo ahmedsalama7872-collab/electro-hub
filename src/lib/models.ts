@@ -51,9 +51,13 @@ export type OrderDocument = {
 export type EventDocument = {
   _id: ObjectId;
   productId?: string;
-  type: "view" | "cart" | "purchase" | "search";
+  type: "view" | "cart" | "purchase" | "search" | "wishlist";
   userId: ObjectId | null;
   ts: Date;
   term?: string;
   resultCount?: number;
+  /** The products a search returned, best match first. */
+  productIds?: string[];
+  /** Whether a wishlist event added or removed the product. */
+  action?: "add" | "remove";
 };
