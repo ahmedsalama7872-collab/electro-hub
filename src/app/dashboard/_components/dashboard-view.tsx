@@ -8,8 +8,16 @@ import {
   getProduct,
 } from "@/lib/api";
 import { money } from "@/lib/format";
-import type { Order, Product } from "@/lib/types";
+import type { Order, OrderStatus, Product } from "@/lib/types";
 import { ProductCard } from "@/components/product-card";
+
+const STATUS_LABELS: Record<OrderStatus, string> = {
+  placed: "Placed",
+  processing: "Processing",
+  shipped: "Shipped",
+  delivered: "Delivered",
+  cancelled: "Cancelled",
+};
 
 export default function DashboardView() {
   const router = useRouter();
@@ -96,13 +104,14 @@ export default function DashboardView() {
         </button>
       </div>
       {orders.length > 0 && (
-        <section className="section table-wrap">
+        <section className="section table-wrap orders-table">
           <h2>Recent orders</h2>
           <table>
             <thead>
               <tr>
                 <th>Order</th>
                 <th>Date</th>
+                <th>Status</th>
                 <th>Items</th>
                 <th>Total</th>
               </tr>
@@ -110,8 +119,13 @@ export default function DashboardView() {
             <tbody>
               {orders.map((order) => (
                 <tr key={order.id}>
-                  <td>#{order.id}</td>
+                  <td title={order.id}>#{order.id.slice(-6).toUpperCase()}</td>
                   <td>{new Date(order.createdAt).toLocaleDateString("en-GB")}</td>
+                  <td>
+                    <span className="order-status" data-status={order.status}>
+                      {STATUS_LABELS[order.status] ?? "Placed"}
+                    </span>
+                  </td>
                   <td>
                     {order.items.reduce((sum, item) => sum + item.count, 0)}
                   </td>

@@ -45,6 +45,7 @@ export type Order = {
   subtotal: number;
   shipping: number;
   total: number;
+  status: OrderStatus;
   createdAt: string;
 };
 export type ProductPage = {
@@ -90,4 +91,41 @@ export type UserAnalytics = {
   topProducts: Array<{ productId: string; name: string; count: number }>;
   topCategories: Array<{ category: string; count: number }>;
   topSearchTerms: Array<{ term: string; count: number }>;
+};
+
+export const ORDER_STATUSES = [
+  "placed",
+  "processing",
+  "shipped",
+  "delivered",
+  "cancelled",
+] as const;
+export type OrderStatus = (typeof ORDER_STATUSES)[number];
+
+export type AdminOrder = {
+  id: string;
+  status: OrderStatus;
+  createdAt: string;
+  items: Order["items"];
+  itemCount: number;
+  subtotal: number;
+  shipping: number;
+  total: number;
+  shippingAddress: ShippingAddress;
+  customer: { id: string; name: string; email: string; phone: string } | null;
+};
+
+export type AdminOrderSummary = {
+  ordersToday: number;
+  revenueToday: number;
+  openOrders: number;
+  totalOrders: number;
+  lastOrderAt: string | null;
+};
+
+export type AdminOrdersResponse = {
+  orders: AdminOrder[];
+  summary: AdminOrderSummary;
+  windowStart: string;
+  serverTime: string;
 };

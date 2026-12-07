@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { money } from "@/lib/format";
 import { sendChatMessage } from "@/lib/api";
+import { SparkIcon } from "@/components/icons";
 import type { ChatMessage, ChatProduct } from "@/lib/types";
 
 type Message = {
@@ -71,8 +72,18 @@ export function ChatWidget() {
 
   return (
     <div className="chat">
-      <button className="chat-button" onClick={() => setOpen(!open)}>
-        {open ? "×" : "✳  Need a hand?"}
+      <button
+        className={`chat-button${open ? " is-open" : ""}`}
+        onClick={() => setOpen(!open)}
+        aria-label={open ? "Close the assistant" : "Open the Electro Hub assistant"}
+        aria-expanded={open}
+      >
+        <span className="chat-button-icon" aria-hidden="true">
+          {open ? "×" : <SparkIcon />}
+        </span>
+        <span className="chat-button-label">
+          {open ? "Close" : "Need a hand?"}
+        </span>
       </button>
       {open && (
         <div className="chat-panel" role="dialog" aria-label="Electro Hub assistant">

@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { z } from "zod";
 import type { Collection, ObjectId } from "mongodb";
 import type { NextRequest } from "next/server";
@@ -333,6 +334,149 @@ async function fallbackRecommendations(request: NextRequest): Promise<ChatData> 
   );
 }
 
+const N8N_TIMEOUT_MS = 15_000;
+
+function nonEmptyString(value: unknown): string | null {
+  return typeof value === "string" && value.trim() ? value.trim() : null;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function webhookContainers(payload: Record<string, unknown>): Record<string, unknown>[] {
+  return isRecord(payload.data) ? [payload, payload.data] : [payload];
+}
+
+function firstWebhookString(
+  containers: Record<string, unknown>[],
+  keys: string[],
+): string | null {
+  for (const container of containers) {
+    for (const key of keys) {
+      const value = nonEmptyString(container[key]);
+      if (value) return value;
+    }
+  }
+  return null;
+}
+
+const REPLY_PRODUCT_LIMIT = 5;
+
+/**
+ * The bot writes product names in its own words, so the cards are built from the
+ * names that actually appear in its reply instead of from the question it was
+ * asked. Longer names are claimed first so a short name cannot take the text of
+ * a longer name that contains it, and the cards follow the order the reply
+ * mentions them. A reply that names nothing in the catalogue gets no cards.
+ */
+function productsNamedInReply(
+  reply: string,
+  catalogue: ProductDocument[],
+): ProductDocument[] {
+  const haystack = reply.toLocaleLowerCase();
+  const claimed: { start: number; end: number }[] = [];
+  const found: { start: number; product: ProductDocument }[] = [];
+  const byLength = [...catalogue].sort((a, b) => b.name.length - a.name.length);
+  for (const product of byLength) {
+    const needle = product.name.toLocaleLowerCase().trim();
+    if (!needle) continue;
+    for (let from = 0; ; ) {
+      const start = haystack.indexOf(needle, from);
+      if (start === -1) break;
+      const end = start + needle.length;
+      const taken = claimed.some((span) => start < span.end && span.start < end);
+      if (!taken) {
+        claimed.push({ start, end });
+        found.push({ start, product });
+        break;
+      }
+      from = start + 1;
+    }
+  }
+  return found
+    .sort((a, b) => a.start - b.start)
+    .slice(0, REPLY_PRODUCT_LIMIT)
+    .map((hit) => hit.product);
+}
+
+async function replyProducts(reply: string): Promise<ChatProduct[]> {
+  try {
+    const db = await getDb();
+    const catalogue = await db
+      .collection<ProductDocument>("products")
+      .find({}, { projection: { id: 1, name: 1, image: 1, price: 1 } })
+      .toArray();
+    return productsNamedInReply(reply, catalogue).map(toChatProduct);
+  } catch {
+    return [];
+  }
+}
+
+function webhookQuickReplies(value: unknown): string[] | null {
+  if (!Array.isArray(value)) return null;
+  const quickReplies = value
+    .map((item) => nonEmptyString(item))
+    .filter((item): item is string => item !== null);
+  return quickReplies.length ? quickReplies : null;
+}
+
+/**
+ * The n8n workflow keeps its memory per sessionId, so a conversation needs one
+ * id that stays the same from turn to turn. A signed-in visitor uses their user
+ * id; anyone else gets a hash of their address and user agent, which stays put
+ * for the length of a conversation.
+ */
+function guestSessionId(request: NextRequest): string {
+  const forwarded = request.headers.get("x-forwarded-for");
+  const address =
+    forwarded?.split(",")[0]?.trim() ||
+    request.headers.get("x-real-ip")?.trim() ||
+    "unknown";
+  const agent = request.headers.get("user-agent") ?? "unknown";
+  const digest = createHash("sha256").update(`${address}|${agent}`).digest("hex");
+  return `guest-${digest.slice(0, 24)}`;
+}
+
+async function replyFromN8n(
+  message: string,
+  sessionId: string,
+  fallback: ChatData,
+): Promise<ChatData | null> {
+  const url = process.env.N8N_CHAT_URL?.trim();
+  if (!url) return null;
+  const headers: Record<string, string> = { "content-type": "application/json" };
+  const auth = process.env.N8N_CHAT_AUTH?.trim();
+  if (auth) headers.authorization = auth;
+  try {
+    const response = await fetch(url, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        action: "sendMessage",
+        sessionId,
+        chatInput: message,
+      }),
+      signal: AbortSignal.timeout(N8N_TIMEOUT_MS),
+      cache: "no-store",
+    });
+    if (!response.ok) return null;
+    const payload: unknown = await response.json();
+    if (!isRecord(payload)) return null;
+    const containers = webhookContainers(payload);
+    const reply = firstWebhookString(containers, ["reply", "output", "text"]);
+    if (!reply) return null;
+    const products = await replyProducts(reply);
+    const quickReplies =
+      containers
+        .map((container) => webhookQuickReplies(container.quickReplies))
+        .find((item) => item !== null) ?? fallback.quickReplies;
+    return { reply, products, quickReplies };
+  } catch {
+    return null;
+  }
+}
+
 async function polishReply(
   template: string,
   message: string,
@@ -474,12 +618,21 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    result.reply = await polishReply(
-      result.reply,
+    const webhookResult = await replyFromN8n(
       message,
-      history,
-      result.products,
+      user ? user._id.toHexString() : guestSessionId(request),
+      result,
     );
+    if (webhookResult) {
+      result = webhookResult;
+    } else {
+      result.reply = await polishReply(
+        result.reply,
+        message,
+        history,
+        result.products,
+      );
+    }
     return success(result, 1);
   } catch {
     return internalError();

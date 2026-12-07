@@ -1,10 +1,12 @@
 import type {
+  AdminOrdersResponse,
   Brand,
   ChatMessage,
   ChatResponse,
   CartLine,
   Category,
   Order,
+  OrderStatus,
   Product,
   ProductPage,
   Recommendation,
@@ -236,6 +238,25 @@ export async function getAdminAnalytics(): Promise<
   return request<import("@/lib/types").UserAnalytics[]>(
     "/api/admin/analytics",
   );
+}
+
+export async function getAdminOrders(limit = 25): Promise<AdminOrdersResponse> {
+  const params = new URLSearchParams({
+    limit: String(limit),
+    tzOffset: String(new Date().getTimezoneOffset()),
+  });
+  return request<AdminOrdersResponse>(`/api/admin/orders?${params.toString()}`);
+}
+
+export async function updateOrderStatus(
+  id: string,
+  status: OrderStatus,
+): Promise<{ id: string; status: OrderStatus }> {
+  const data = await request<{ order: { id: string; status: OrderStatus } }>(
+    `/api/admin/orders/${encodeURIComponent(id)}`,
+    json("PATCH", { status }),
+  );
+  return data.order;
 }
 
 export async function getRecommendations(

@@ -1,5 +1,5 @@
 import type { ObjectId } from "mongodb";
-import type { Product } from "@/lib/types";
+import type { OrderStatus, Product } from "@/lib/types";
 
 export type ProductDocument = Product & { _id: string; searchText?: string };
 export type CategoryDocument = { _id: string; name: string; count: number };
@@ -46,6 +46,10 @@ export type OrderDocument = {
   subtotal: number;
   shipping: number;
   total: number;
+  /** Fulfilment status. Orders created before the field existed read as "placed". */
+  status?: OrderStatus;
+  statusUpdatedAt?: Date;
+  statusUpdatedBy?: ObjectId;
   createdAt: Date;
 };
 export type EventDocument = {
