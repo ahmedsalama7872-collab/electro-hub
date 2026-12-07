@@ -8,12 +8,14 @@ import { failure, internalError, success } from "@/lib/api-response";
 
 const productEvent = z.object({
   productId: z.string().trim().min(1),
-  type: z.enum(["view", "cart", "purchase"]),
+  type: z.enum(["view", "cart", "purchase", "wishlist"]),
+  action: z.enum(["add", "remove"]).optional(),
 });
 const searchEvent = z.object({
   type: z.literal("search"),
   term: z.string().trim().min(1).max(200),
   resultCount: z.number().int().nonnegative(),
+  productIds: z.array(z.string().trim().min(1)).max(12).optional(),
 });
 const eventBody = z.union([productEvent, searchEvent]);
 
@@ -52,8 +54,17 @@ export async function POST(request: NextRequest) {
       userId: user?._id ?? null,
       ts: new Date(),
       ...(parsed.data.type === "search"
-        ? { term: parsed.data.term, resultCount: parsed.data.resultCount }
+        ? {
+            term: parsed.data.term,
+            resultCount: parsed.data.resultCount,
+            ...(parsed.data.productIds?.length
+              ? { productIds: parsed.data.productIds }
+              : {}),
+          }
         : { productId: parsed.data.productId }),
+      ...(parsed.data.type === "wishlist"
+        ? { action: parsed.data.action ?? "add" }
+        : {}),
     };
     await db.collection<EventDocument>("events").insertOne(event);
     return success(
