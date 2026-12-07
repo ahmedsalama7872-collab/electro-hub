@@ -333,6 +333,106 @@ async function fallbackRecommendations(request: NextRequest): Promise<ChatData> 
   );
 }
 
+const N8N_TIMEOUT_MS = 15_000;
+const ORDER_HISTORY_PLACEHOLDER = "[order details withheld]";
+/** Any assistant turn that mentions an order, an order number or an Arabic order word is dropped before leaving the app. */
+const ORDER_REFERENCE = /\border\b|#\s*[a-z0-9]{4,}|(اوردر|طلبية)/iu;
+
+function nonEmptyString(value: unknown): string | null {
+  return typeof value === "string" && value.trim() ? value.trim() : null;
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function webhookContainers(payload: Record<string, unknown>): Record<string, unknown>[] {
+  return isRecord(payload.data) ? [payload, payload.data] : [payload];
+}
+
+function firstWebhookString(
+  containers: Record<string, unknown>[],
+  keys: string[],
+): string | null {
+  for (const container of containers) {
+    for (const key of keys) {
+      const value = nonEmptyString(container[key]);
+      if (value) return value;
+    }
+  }
+  return null;
+}
+
+function webhookProducts(value: unknown): ChatProduct[] | null {
+  if (!Array.isArray(value)) return null;
+  const products: ChatProduct[] = [];
+  for (const item of value) {
+    if (!isRecord(item)) continue;
+    const productId = nonEmptyString(item.productId);
+    const name = nonEmptyString(item.name);
+    const image = typeof item.image === "string" ? item.image : null;
+    const price = typeof item.price === "number" ? item.price : null;
+    if (!productId || !name || image === null || price === null) continue;
+    if (!Number.isFinite(price)) continue;
+    products.push({ productId, name, image, price });
+  }
+  return products.length ? products : null;
+}
+
+function webhookQuickReplies(value: unknown): string[] | null {
+  if (!Array.isArray(value)) return null;
+  const quickReplies = value
+    .map((item) => nonEmptyString(item))
+    .filter((item): item is string => item !== null);
+  return quickReplies.length ? quickReplies : null;
+}
+
+function historyForWebhook(history: ChatHistoryItem[]): ChatHistoryItem[] {
+  return history.map((item) =>
+    item.role === "assistant" && ORDER_REFERENCE.test(item.content)
+      ? { role: "assistant" as const, content: ORDER_HISTORY_PLACEHOLDER }
+      : item,
+  );
+}
+
+async function replyFromN8n(
+  message: string,
+  history: ChatHistoryItem[],
+  fallback: ChatData,
+): Promise<ChatData | null> {
+  const url = process.env.N8N_CHAT_URL?.trim();
+  if (!url) return null;
+  const headers: Record<string, string> = { "content-type": "application/json" };
+  const auth = process.env.N8N_CHAT_AUTH?.trim();
+  if (auth) headers.authorization = auth;
+  try {
+    const response = await fetch(url, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ message, history: historyForWebhook(history) }),
+      signal: AbortSignal.timeout(N8N_TIMEOUT_MS),
+      cache: "no-store",
+    });
+    if (!response.ok) return null;
+    const payload: unknown = await response.json();
+    if (!isRecord(payload)) return null;
+    const containers = webhookContainers(payload);
+    const reply = firstWebhookString(containers, ["reply", "output", "text"]);
+    if (!reply) return null;
+    const products =
+      containers
+        .map((container) => webhookProducts(container.products))
+        .find((item) => item !== null) ?? fallback.products;
+    const quickReplies =
+      containers
+        .map((container) => webhookQuickReplies(container.quickReplies))
+        .find((item) => item !== null) ?? fallback.quickReplies;
+    return { reply, products, quickReplies };
+  } catch {
+    return null;
+  }
+}
+
 async function polishReply(
   template: string,
   message: string,
@@ -474,12 +574,17 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    result.reply = await polishReply(
-      result.reply,
-      message,
-      history,
-      result.products,
-    );
+    const webhookResult = await replyFromN8n(message, history, result);
+    if (webhookResult) {
+      result = webhookResult;
+    } else {
+      result.reply = await polishReply(
+        result.reply,
+        message,
+        history,
+        result.products,
+      );
+    }
     return success(result, 1);
   } catch {
     return internalError();
