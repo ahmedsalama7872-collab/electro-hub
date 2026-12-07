@@ -99,8 +99,9 @@ export default function Detail({ id }: { id: string }) {
           </span>
           <h1>{product.name}</h1>
           <div className="rating">
-            <b>★★★★★</b> {product.rating.toFixed(1)} · In stock
+            <b>★★★★★</b> {product.rating.toFixed(1)} 
           </div>
+          <div> In stock</div>
           <div className="detail-price">
             {money(product.price)}
             {product.old !== null && <del>{money(product.old)}</del>}
