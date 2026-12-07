@@ -13,6 +13,15 @@ import type {
   ProductDocument,
 } from "@/lib/models";
 
+/**
+ * Vercel kills a function that runs longer than this. The webhook is aborted at
+ * 55 s, which leaves the handler a few seconds to return the template reply
+ * instead of dying mid-request. 60 s is the largest value that is valid on every
+ * Vercel plan and whether or not the project has fluid compute, so the deploy
+ * cannot fail on this number.
+ */
+export const maxDuration = 60;
+
 const messageSchema = z.object({
   message: z.string().trim().min(1).max(1000),
   history: z
@@ -334,7 +343,13 @@ async function fallbackRecommendations(request: NextRequest): Promise<ChatData> 
   );
 }
 
-const N8N_TIMEOUT_MS = 15_000;
+/**
+ * The n8n workflow can take a while on a busy free-tier model, so the customer
+ * waits instead of getting the canned reply. This stops short of maxDuration so
+ * the handler still has time to return the template reply instead of being
+ * killed mid-request.
+ */
+const N8N_TIMEOUT_MS = 55_000;
 
 function nonEmptyString(value: unknown): string | null {
   return typeof value === "string" && value.trim() ? value.trim() : null;
