@@ -1535,7 +1535,7 @@ p {
 .dash-stats,
 .admin-stats {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
   gap: 14px;
   margin: 30px 0;
 }
@@ -2214,6 +2214,203 @@ tbody tr:hover {
 }
 
 /* ---------- responsive ---------- */
+
+/* ==========================================================================
+   Admin — live orders
+   ========================================================================== */
+
+.live-orders {
+  margin-top: 18px;
+}
+
+.live-orders-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.live-orders-head p {
+  margin-top: 4px;
+  color: var(--muted-strong);
+  font-size: 12.5px;
+}
+
+.live-orders-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted-strong);
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+
+.live-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--success);
+  box-shadow: 0 0 0 4px var(--success-soft);
+  animation: live-pulse 2.4s var(--ease) infinite;
+}
+
+@keyframes live-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.3;
+  }
+}
+
+.live-refresh {
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-pill);
+  background: #fff;
+  color: var(--navy);
+  font-size: 11.5px;
+  font-weight: 600;
+  transition: border-color var(--t-fast) var(--ease),
+    background-color var(--t-fast) var(--ease);
+}
+
+.live-refresh:hover:not(:disabled) {
+  border-color: var(--navy-tint);
+  background: var(--navy-soft);
+}
+
+.live-refresh:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.live-orders-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 18px;
+  margin: 14px 0 2px;
+  color: var(--muted-strong);
+  font-size: 12px;
+}
+
+.live-orders-meta b {
+  color: var(--navy);
+  font-variant-numeric: tabular-nums;
+}
+
+.live-orders table {
+  margin-top: 6px;
+}
+
+.order-id {
+  color: var(--navy);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.02em;
+}
+
+.new-badge {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 7px;
+  border-radius: var(--r-pill);
+  background: var(--gold-soft);
+  color: var(--gold-deep);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  vertical-align: middle;
+}
+
+.order-when > span,
+.order-when > small,
+.order-customer > b,
+.order-customer > small,
+.order-items > span,
+.order-items > small {
+  display: block;
+}
+
+.order-customer > small,
+.order-items > span {
+  margin-top: 2px;
+}
+
+.order-when {
+  white-space: nowrap;
+}
+
+.order-when small,
+.order-customer small,
+.order-items small {
+  color: var(--muted);
+}
+
+.order-items > span {
+  white-space: nowrap;
+}
+
+.order-items-count {
+  font-variant-numeric: tabular-nums;
+}
+
+.order-total {
+  color: var(--navy);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.status-select {
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-xs);
+  background: #fff;
+  color: var(--ink-soft);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.status-select[data-status="placed"] {
+  border-color: var(--gold);
+  background: var(--gold-soft);
+  color: var(--gold-deep);
+}
+
+.status-select[data-status="processing"] {
+  border-color: var(--navy-tint);
+  background: var(--navy-soft);
+  color: var(--navy);
+}
+
+.status-select[data-status="shipped"] {
+  border-color: #cddcec;
+  background: #eef4fa;
+  color: #2f5d8c;
+}
+
+.status-select[data-status="delivered"] {
+  border-color: var(--success);
+  background: var(--success-soft);
+  color: var(--success);
+}
+
+.status-select[data-status="cancelled"] {
+  border-color: #e6c9c9;
+  background: #fbeeee;
+  color: var(--danger);
+}
+
+tbody tr.order-row-new {
+  background: var(--gold-soft);
+}
+
+tbody tr.order-row-new:hover {
+  background: #f2e8d7;
+}
 
 @media (max-width: 1100px) {
   .product-grid {
