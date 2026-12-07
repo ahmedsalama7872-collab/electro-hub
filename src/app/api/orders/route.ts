@@ -71,6 +71,7 @@ export async function POST(request: NextRequest) {
       subtotal,
       shipping,
       total: subtotal + shipping,
+      status: "placed",
       createdAt: new Date(),
     };
     await db.collection<OrderDocument>("orders").insertOne(order);
@@ -105,7 +106,11 @@ export async function GET(request: NextRequest) {
       .toArray();
     const data = orders.map(({ _id, userId, ...order }) => {
       void userId;
-      return { ...order, id: _id.toHexString() };
+      return {
+        ...order,
+        status: order.status ?? "placed",
+        id: _id.toHexString(),
+      };
     });
     return success({ orders: data }, data.length);
   } catch {

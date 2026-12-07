@@ -52,6 +52,7 @@ try {
     .collection("wishlists")
     .createIndex({ userId: 1 }, { unique: true });
   await db.collection("orders").createIndex({ userId: 1, createdAt: -1 });
+  await db.collection("orders").createIndex({ createdAt: -1 });
   await db.collection("events").createIndex({ ts: -1 });
   await db.collection("events").createIndex({ userId: 1, type: 1, ts: -1 });
   await db.collection("events").createIndex({ productId: 1 });

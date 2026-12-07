@@ -2,6 +2,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { useStore } from "@/components/providers";
+import LiveOrdersPanel from "@/app/admin/_components/orders-panel";
 import { createProduct, deleteProduct, getAdminAnalytics, getBrands, getCategories, getProducts, updateProduct } from "@/lib/api";
 import { money } from "@/lib/format";
 import type { Brand, Category, Product, UserAnalytics } from "@/lib/types";
@@ -191,9 +192,12 @@ export default function AdminView() {
       </main>
     );
 
-  const revenue = products
-    .slice(0, 8)
-    .reduce((sum, product) => sum + product.price, 0);
+  const rated = products.filter((product) => product.rating > 0);
+  const averageRating = rated.length
+    ? (
+        rated.reduce((sum, product) => sum + product.rating, 0) / rated.length
+      ).toFixed(1)
+    : "-";
   return (
     <main className="page wrap">
       <span className="eyebrow">Store overview</span>
@@ -204,11 +208,6 @@ export default function AdminView() {
           <small>Catalog products</small>
           <b>{total}</b>
           <span>Total in catalog</span>
-        </div>
-        <div>
-          <small>Estimated revenue</small>
-          <b>{money(revenue)}</b>
-          <span>Demo data</span>
         </div>
         <div>
           <small>In stock</small>
@@ -222,10 +221,11 @@ export default function AdminView() {
         </div>
         <div>
           <small>Average rating</small>
-          <b>★ 4.6</b>
-          <span>From customer reviews</span>
+          <b>★ {averageRating}</b>
+          <span>On this page</span>
         </div>
       </div>
+      <LiveOrdersPanel />
       <div className="table-wrap">
         <h2>Product catalog</h2>
         <form className="admin-product-form" onSubmit={submitProduct}>
