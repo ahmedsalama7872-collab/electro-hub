@@ -4,7 +4,7 @@ import type { ProductDocument } from "@/lib/models";
 import { failure, internalError, success } from "@/lib/api-response";
 import { optionalUser } from "@/lib/auth";
 import { productInputSchema } from "@/lib/product-schema";
-import { buildProductSearchText, normalizeArabic } from "@/lib/product-search";
+import { buildProductKeywordFilter, buildProductSearchText } from "@/lib/product-search";
 import { recountTaxonomy } from "@/lib/product-taxonomy";
 import type { NextRequest } from "next/server";
 
@@ -65,8 +65,8 @@ export async function GET(request: Request) {
     const filter: Record<string, unknown> = {};
 
     if (keyword) {
-      const normalized = normalizeArabic(keyword);
-      if (normalized) filter.$text = { $search: normalized };
+      const keywordFilter = buildProductKeywordFilter(keyword);
+      if (keywordFilter) Object.assign(filter, keywordFilter);
       else filter._id = { $in: [] };
     }
     if (category) filter.category = category;
