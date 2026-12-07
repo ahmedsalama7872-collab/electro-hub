@@ -22,6 +22,40 @@ export function normalizeArabic(value: string): string {
     .toLowerCase();
 }
 
+/**
+ * Escapes the characters that mean something in a regular expression, so a
+ * keyword like "16GB/512GB", "8.0" or "(2024)" is matched literally instead of
+ * being read as a pattern.
+ */
+export function escapeRegExp(value: string): string {
+  return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/**
+ * Builds the keyword part of the products filter.
+ *
+ * Every whitespace-separated token of the keyword must appear somewhere inside
+ * `searchText` (normalized name, brand and category), case-insensitively and as
+ * a substring, so "a" matches every product whose name contains an "a" and
+ * "iphon" matches "Apple iPhone 16 Pro Max 256GB". A plain `$text` search
+ * cannot do that: it only matches whole stemmed words.
+ *
+ * Returns null when the keyword has nothing searchable left after
+ * normalization, so the caller can answer with zero results instead of
+ * returning the whole catalogue.
+ */
+export function buildProductKeywordFilter(
+  keyword: string,
+): Record<string, unknown> | null {
+  const normalized = normalizeArabic(keyword);
+  if (!normalized) return null;
+  const terms = normalized.split(" ").filter(Boolean);
+  const conditions = terms.map((term) => ({
+    searchText: { $regex: escapeRegExp(term), $options: "i" },
+  }));
+  return conditions.length === 1 ? conditions[0] : { $and: conditions };
+}
+
 /** The text stored on every product document for the searchText index. */
 export function buildProductSearchText(fields: {
   name: string;
