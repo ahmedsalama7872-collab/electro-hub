@@ -372,17 +372,25 @@ const REPLY_PRODUCT_LIMIT = 5;
  * a longer name that contains it, and the cards follow the order the reply
  * mentions them. A reply that names nothing in the catalogue gets no cards.
  */
-function productsNamedInReply(
-  reply: string,
-  catalogue: ProductDocument[],
+type ProductNeedle = { needle: string; product: ProductDocument };
+
+/**
+ * Finds the products whose names appear in the text. Longer needles are claimed
+ * first so a short name cannot take the text of a longer name that contains it,
+ * a product is claimed once, and the result keeps the order of the text.
+ */
+function claimProducts(
+  text: string,
+  needles: ProductNeedle[],
+  limit: number,
 ): ProductDocument[] {
-  const haystack = reply.toLocaleLowerCase();
+  const haystack = text.toLocaleLowerCase();
   const claimed: { start: number; end: number }[] = [];
   const found: { start: number; product: ProductDocument }[] = [];
-  const byLength = [...catalogue].sort((a, b) => b.name.length - a.name.length);
-  for (const product of byLength) {
-    const needle = product.name.toLocaleLowerCase().trim();
-    if (!needle) continue;
+  const seen = new Set<string>();
+  const ordered = [...needles].sort((a, b) => b.needle.length - a.needle.length);
+  for (const { needle, product } of ordered) {
+    if (seen.has(product.id)) continue;
     for (let from = 0; ; ) {
       const start = haystack.indexOf(needle, from);
       if (start === -1) break;
@@ -391,6 +399,7 @@ function productsNamedInReply(
       if (!taken) {
         claimed.push({ start, end });
         found.push({ start, product });
+        seen.add(product.id);
         break;
       }
       from = start + 1;
@@ -398,8 +407,61 @@ function productsNamedInReply(
   }
   return found
     .sort((a, b) => a.start - b.start)
-    .slice(0, REPLY_PRODUCT_LIMIT)
+    .slice(0, limit)
     .map((hit) => hit.product);
+}
+
+function productsNamedInReply(
+  reply: string,
+  catalogue: ProductDocument[],
+): ProductDocument[] {
+  const needles = catalogue
+    .map((product) => ({ needle: product.name.toLocaleLowerCase().trim(), product }))
+    .filter((item) => item.needle);
+  return claimProducts(reply, needles, REPLY_PRODUCT_LIMIT);
+}
+
+/**
+ * Customers write part of a product name: "iPhone 13 Pro" for "Apple iPhone 13
+ * Pro 256GB", or "Anker Soundcore Q30" for the longer catalogue name. Every
+ * leading run of at least two name words is a candidate needle, with and
+ * without the brand word, and a needle shared by two products is dropped so an
+ * ambiguous fragment never picks one of them at random.
+ */
+function nameNeedles(name: string): string[] {
+  const words = name.split(/\s+/u).filter(Boolean);
+  const needles = new Set<string>();
+  const addPrefixes = (tokens: string[]) => {
+    for (let size = 2; size <= tokens.length; size += 1) {
+      const text = tokens.slice(0, size).join(" ").toLocaleLowerCase().trim();
+      if (text.length >= 6) needles.add(text);
+    }
+  };
+  addPrefixes(words);
+  if (words.length > 2) addPrefixes(words.slice(1));
+  return [...needles];
+}
+
+function productsNamedLoose(
+  text: string,
+  catalogue: ProductDocument[],
+  limit: number,
+): ProductDocument[] {
+  const counts = new Map<string, number>();
+  const perProduct = catalogue.map((product) => {
+    const needles = nameNeedles(product.name);
+    for (const needle of needles) {
+      counts.set(needle, (counts.get(needle) ?? 0) + 1);
+    }
+    return { product, needles };
+  });
+  const unique: ProductNeedle[] = [];
+  for (const { product, needles } of perProduct) {
+    for (const needle of needles) {
+      if (counts.get(needle) === 1) unique.push({ needle, product });
+    }
+  }
+  return claimProducts(text, unique, limit);
 }
 
 const REVIEW_CONTEXT_PRODUCT_LIMIT = 2;
@@ -426,8 +488,9 @@ async function reviewContext(message: string): Promise<string> {
       .collection<ProductDocument>("products")
       .find({}, { projection: { id: 1, name: 1, image: 1, price: 1 } })
       .toArray();
-    const named = productsNamedInReply(message, catalogue).slice(
-      0,
+    const named = productsNamedLoose(
+      message,
+      catalogue,
       REVIEW_CONTEXT_PRODUCT_LIMIT,
     );
     if (!named.length) return "";
@@ -450,7 +513,10 @@ async function reviewContext(message: string): Promise<string> {
     const lines = named.map((product) => {
       const productReviews = rows.filter((row) => row.productId === product.id);
       if (!productReviews.length) {
-        return `- ${product.name}: لسه مفيش مراجعات من العملاء.`;
+        return [
+          `- ${product.name}: لسه مفيش مراجعات من العملاء.`,
+          `  لو السؤال عن رأي الناس أو التقييم، اكتب الجملة دي بالحرف: "لسه مفيش مراجعات من العملاء على ${product.name} لحد دلوقتي."`,
+        ].join("\n");
       }
       const average =
         Math.round(
@@ -472,7 +538,10 @@ async function reviewContext(message: string): Promise<string> {
     return [
       "[مراجعات العملاء من الموقع - دي البيانات الوحيدة المتاحة عن رأي العملاء]",
       ...lines,
-      "لو العميل سأل عن رأي الناس أو التقييم، استخدم المراجعات المكتوبة فوق دي فقط. متخترعش رأي أو تقييم أو اسم مش موجود. لو مفيش مراجعات، قول إن لسه مفيش مراجعات على المنتج ده.",
+      "قواعد لو السؤال عن رأي الناس أو التقييم:",
+      "1. استخدم المراجعات اللي فوق بس. متخترعش رأي ولا تقييم ولا اسم مش موجود.",
+      "2. ممنوع تقول إن التقييم مش متاح عندك، أو إنك مش عندك بيانات، أو إنك مش عارف. مفيش مراجعات معناها مفيش مراجعات من العملاء على المنتج، مش إنك مش قادر تقول حاجة.",
+      "3. ممنوع تعرض مقارنة مواصفات أو منتجات بديلة بدل ما تجاوب على سؤال المراجعات.",
       "لما تدور على منتج، استخدم سؤال العميل اللي فوق النص ده بس.",
       "[نهاية المراجعات]",
     ].join("\n");
