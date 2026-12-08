@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter, Instrument_Serif } from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/components/providers";
+import { ThemeProvider } from "@/components/theme-provider";
 import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
 import { ChatWidget } from "@/components/chat-widget";
@@ -19,6 +20,10 @@ const display = Instrument_Serif({
   display: "swap",
 });
 
+// Runs before anything is painted: picks the saved theme, otherwise the
+// operating system's, and writes it on <html> so there is no flash.
+const themeScript = `(function(){try{var t=localStorage.getItem("electro-theme");if(t!=="light"&&t!=="dark"){t=window.matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light";}document.documentElement.dataset.theme=t;}catch(e){document.documentElement.dataset.theme="light";}})();`;
+
 export const metadata: Metadata = {
   title: "Electro Hub | Thoughtfully chosen technology",
   description:
@@ -29,14 +34,22 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" dir="ltr" className={`${sans.variable} ${display.variable}`}>
+    <html
+      lang="en"
+      dir="ltr"
+      suppressHydrationWarning
+      className={`${sans.variable} ${display.variable}`}
+    >
       <body>
-        <Providers>
-          <Navbar />
-          {children}
-          <Footer />
-          <ChatWidget />
-        </Providers>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+        <ThemeProvider>
+          <Providers>
+            <Navbar />
+            {children}
+            <Footer />
+            <ChatWidget />
+          </Providers>
+        </ThemeProvider>
       </body>
     </html>
   );
