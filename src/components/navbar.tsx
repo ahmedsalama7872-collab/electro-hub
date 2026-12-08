@@ -3,19 +3,23 @@ import { type FormEvent } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useStore } from "@/components/providers";
+import { useTheme } from "@/components/theme-provider";
 import {
   AdminIcon,
   CartIcon,
   HeartIcon,
   HomeIcon,
+  MoonIcon,
   SearchIcon,
   ShopIcon,
   SparkIcon,
+  SunIcon,
   UserIcon,
 } from "@/components/icons";
 
 export function Navbar() {
   const { cart, wishlist, user } = useStore();
+  const { theme, toggleTheme } = useTheme();
   const pathname = usePathname();
   const count = cart.reduce((total, item) => total + item.quantity, 0);
   const wishlistCount = wishlist.length;
@@ -135,6 +139,19 @@ export function Navbar() {
                 <AdminIcon />
               </Link>
             )}
+            <button
+              type="button"
+              className="nav-icon theme-toggle"
+              onClick={toggleTheme}
+              aria-label="Switch between light and dark mode"
+              aria-pressed={theme === "dark"}
+              title={
+                theme === "dark" ? "Switch to light mode" : "Switch to dark mode"
+              }
+            >
+              <MoonIcon className="theme-toggle-moon" />
+              <SunIcon className="theme-toggle-sun" />
+            </button>
           </nav>
         </div>
       </header>
