@@ -275,10 +275,11 @@ export async function getRecommendations(
 export async function sendChatMessage(
   message: string,
   history: ChatMessage[],
+  productId?: string | null,
 ): Promise<ChatResponse> {
   return request<ChatResponse>(
     "/api/chat",
-    json("POST", { message, history }),
+    json("POST", productId ? { message, history, productId } : { message, history }),
   );
 }
 
