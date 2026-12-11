@@ -2,6 +2,7 @@ import { ObjectId, type Document } from "mongodb";
 import type { NextRequest } from "next/server";
 import { optionalUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
+import { guestIdFromRequest } from "@/lib/guest";
 import type {
   CartDocument,
   EventDocument,
@@ -11,6 +12,8 @@ import type {
 import { internalError, success } from "@/lib/api-response";
 
 type Preference = { _id: string; score: number };
+/** Whose behaviour to read: a signed-in user, or a signed-out visitor's browser. */
+type SignalScope = { userId: ObjectId } | { guestId: string };
 type WeightedPreference = Preference & { kind: "category" | "brand" };
 type SignalData = {
   eventCount: Array<{ count: number }>;
@@ -206,21 +209,21 @@ function weightedPreferenceStages(): Document[] {
   ];
 }
 
-async function readUserSignals(userId: ObjectId): Promise<SignalData> {
+async function readSignals(scope: SignalScope): Promise<SignalData> {
   const since = new Date(Date.now() - 60 * 24 * 60 * 60 * 1000);
   const pipeline: Document[] = [
-    { $match: { userId } },
+    { $match: { ...scope } },
     {
       $facet: {
         eventCount: [{ $match: { ts: { $gte: since } } }, { $count: "count" }],
-        // Saves, cart adds and purchases are deliberate, so one of them is
-        // enough to personalise; a single view is not.
+        // Saves, cart adds, purchases and searches are deliberate, so one of
+        // them is enough to personalise; a single view is not.
         strongSignals: [
           {
             $match: {
               ts: { $gte: since },
               $or: [
-                { type: { $in: ["cart", "purchase"] } },
+                { type: { $in: ["cart", "purchase", "search"] } },
                 { type: "wishlist", action: { $ne: "remove" } },
               ],
             },
@@ -498,28 +501,38 @@ export async function GET(request: NextRequest) {
     const rawLimit = Number.parseInt(request.nextUrl.searchParams.get("limit") ?? "8", 10);
     const limit = Number.isFinite(rawLimit) ? Math.min(20, Math.max(1, rawLimit)) : 8;
     const user = await optionalUser(request);
-    if (!user) {
+    // A signed-out visitor has no account but still has an anonymous id from
+    // the browser, so what they searched and viewed can shape the list.
+    const guestId = user ? null : guestIdFromRequest(request);
+    const scope: SignalScope | null = user
+      ? { userId: user._id }
+      : guestId
+        ? { guestId }
+        : null;
+    const db = await getDb();
+    if (!scope) {
       const items = await getColdStartProducts(limit);
       return success({ items }, items.length);
     }
 
-    const [signals, db] = await Promise.all([readUserSignals(user._id), getDb()]);
+    const signals = await readSignals(scope);
     const eventCount = signals.eventCount[0]?.count ?? 0;
     const strongSignals = signals.strongSignals[0]?.count ?? 0;
-    const [cart, wishlist] = await Promise.all([
-      db
-        .collection<CartDocument>("carts")
-        .findOne({ userId: user._id }, { projection: { items: 1 } }),
-      db
-        .collection<WishlistDocument>("wishlists")
-        .findOne({ userId: user._id }, { projection: { items: 1 } }),
-    ]);
-    const cartIds = cart?.items.map((item) => item.productId) ?? [];
-    const wishlistIds = wishlist?.items ?? [];
-    const purchasedIds = signals.purchased[0]?.productIds ?? [];
-    const excludedIds = [
-      ...new Set([...cartIds, ...wishlistIds, ...purchasedIds]),
-    ];
+    let excludedIds: string[] = [];
+    if (user) {
+      const [cart, wishlist] = await Promise.all([
+        db
+          .collection<CartDocument>("carts")
+          .findOne({ userId: user._id }, { projection: { items: 1 } }),
+        db
+          .collection<WishlistDocument>("wishlists")
+          .findOne({ userId: user._id }, { projection: { items: 1 } }),
+      ]);
+      const cartIds = cart?.items.map((item) => item.productId) ?? [];
+      const wishlistIds = wishlist?.items ?? [];
+      const purchasedIds = signals.purchased[0]?.productIds ?? [];
+      excludedIds = [...new Set([...cartIds, ...wishlistIds, ...purchasedIds])];
+    }
 
     const categoryPreferences = signals.preferences.filter(
       (preference) => preference.kind === "category",

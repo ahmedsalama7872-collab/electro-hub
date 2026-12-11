@@ -5,9 +5,11 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from "react";
+import { usePathname } from "next/navigation";
 import {
   ApiError,
   addToCart as apiAddToCart,
@@ -25,6 +27,8 @@ import {
 import type { CartItem, CartLine, Product, User } from "@/lib/types";
 
 type Credentials = { email: string; password: string };
+/** What a signed-out visitor asked for, kept until they sign in. */
+type PendingIntent = { kind: "cart" | "wishlist"; product: Product };
 type Store = {
   cart: CartItem[];
   wishlist: string[];
@@ -33,7 +37,12 @@ type Store = {
   user: User | null;
   loading: boolean;
   error: string | null;
+  /** Words for the sign-in prompt, set when a guest tries to save something. */
+  authPrompt: string | null;
   clearError: () => void;
+  dismissAuthPrompt: () => void;
+  /** One-shot: the page to return to after signing in, then cleared. */
+  consumePendingPath: () => string | null;
   addToCart: (product: Product) => Promise<void>;
   setQuantity: (id: string, quantity: number) => Promise<void>;
   toggleWishlist: (product: Product) => Promise<void>;
@@ -70,12 +79,19 @@ function messageOf(error: unknown): string {
 }
 
 export function Providers({ children }: { children: ReactNode }) {
+  const pathname = usePathname();
   const [cart, setCart] = useState<CartItem[]>([]);
   const [wishlistProducts, setWishlistProducts] = useState<Product[]>([]);
   const [recentlyViewed, setRecentlyViewed] = useState<string[]>([]);
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [authPrompt, setAuthPrompt] = useState<string | null>(null);
+  const [pendingIntent, setPendingIntent] = useState<PendingIntent | null>(null);
+  const pendingPath = useRef<string | null>(null);
+  // A click can land before the account has finished loading; hold it rather
+  // than guess that a signed-in visitor is a guest.
+  const queuedClick = useRef<PendingIntent | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -119,8 +135,34 @@ export function Providers({ children }: { children: ReactNode }) {
     );
   }, []);
 
+  /**
+   * The cart, the wishlist and every recommendation signal are stored against
+   * an account, so a signed-out visitor cannot save anything yet. Ask them to
+   * sign in and hold what they asked for, instead of dropping it silently.
+   */
+  const askToSignIn = useCallback(
+    (intent: PendingIntent, prompt: string) => {
+      setError(null);
+      setPendingIntent(intent);
+      pendingPath.current = pathname;
+      setAuthPrompt(prompt);
+    },
+    [pathname],
+  );
+
   const addToCart = useCallback(
     async (product: Product) => {
+      if (loading) {
+        queuedClick.current = { kind: "cart", product };
+        return;
+      }
+      if (!user) {
+        askToSignIn(
+          { kind: "cart", product },
+          `Sign in to add ${product.name} to your cart. It stays here once you do.`,
+        );
+        return;
+      }
       setError(null);
       const previous = cart;
       setCart((items) => {
@@ -141,7 +183,7 @@ export function Providers({ children }: { children: ReactNode }) {
         setError(messageOf(caught));
       }
     },
-    [cart],
+    [cart, user, loading, askToSignIn],
   );
 
   const setQuantity = useCallback(
@@ -171,6 +213,17 @@ export function Providers({ children }: { children: ReactNode }) {
 
   const toggleWishlist = useCallback(
     async (product: Product) => {
+      if (loading) {
+        queuedClick.current = { kind: "wishlist", product };
+        return;
+      }
+      if (!user) {
+        askToSignIn(
+          { kind: "wishlist", product },
+          `Sign in to save ${product.name} to your wishlist.`,
+        );
+        return;
+      }
       setError(null);
       const previous = wishlistProducts;
       const isSaved = previous.some((item) => item.id === product.id);
@@ -193,21 +246,52 @@ export function Providers({ children }: { children: ReactNode }) {
         setError(messageOf(caught));
       }
     },
-    [wishlistProducts],
+    [wishlistProducts, user, loading, askToSignIn],
   );
 
-  const signIn = useCallback(async (credentials: Credentials) => {
-    setError(null);
-    const account = await apiSignIn(credentials);
-    const [cartItems, savedProducts] = await Promise.all([
-      getCart(),
-      getWishlist(),
-    ]);
-    setUser(account);
-    setCart(mapCart(cartItems));
-    setWishlistProducts(savedProducts);
-    return account;
-  }, []);
+  // Run a click that arrived while the account was still loading.
+  useEffect(() => {
+    if (loading || !queuedClick.current) return;
+    const queued = queuedClick.current;
+    queuedClick.current = null;
+    if (queued.kind === "cart") void addToCart(queued.product);
+    else void toggleWishlist(queued.product);
+  }, [loading, addToCart, toggleWishlist]);
+
+  const signIn = useCallback(
+    async (credentials: Credentials) => {
+      setError(null);
+      const account = await apiSignIn(credentials);
+      const [cartItems, savedProducts] = await Promise.all([
+        getCart(),
+        getWishlist(),
+      ]);
+      setUser(account);
+      setCart(mapCart(cartItems));
+      setWishlistProducts(savedProducts);
+      // Finish whatever they were trying to save before they signed in.
+      const intent = pendingIntent;
+      setPendingIntent(null);
+      setAuthPrompt(null);
+      if (intent) {
+        try {
+          if (intent.kind === "cart") {
+            setCart(mapCart(await apiAddToCart(intent.product.id)));
+            void track("cart", intent.product.id).catch(() => undefined);
+          } else {
+            setWishlistProducts(await apiAddToWishlist(intent.product.id));
+            void track("wishlist", intent.product.id, "add").catch(
+              () => undefined,
+            );
+          }
+        } catch (caught) {
+          setError(messageOf(caught));
+        }
+      }
+      return account;
+    },
+    [pendingIntent],
+  );
 
   const signOut = useCallback(async () => {
     setError(null);
@@ -216,10 +300,25 @@ export function Providers({ children }: { children: ReactNode }) {
       setUser(null);
       setCart([]);
       setWishlistProducts([]);
+      setPendingIntent(null);
+      setAuthPrompt(null);
+      pendingPath.current = null;
     } catch (caught) {
       setError(messageOf(caught));
       throw caught;
     }
+  }, []);
+
+  const dismissAuthPrompt = useCallback(() => {
+    setAuthPrompt(null);
+    setPendingIntent(null);
+    pendingPath.current = null;
+  }, []);
+
+  const consumePendingPath = useCallback(() => {
+    const path = pendingPath.current;
+    pendingPath.current = null;
+    return path;
   }, []);
 
   const syncCart = useCallback(() => setCart([]), []);
@@ -236,7 +335,10 @@ export function Providers({ children }: { children: ReactNode }) {
       user,
       loading,
       error,
+      authPrompt,
       clearError: () => setError(null),
+      dismissAuthPrompt,
+      consumePendingPath,
       addToCart,
       setQuantity,
       toggleWishlist,
@@ -253,6 +355,9 @@ export function Providers({ children }: { children: ReactNode }) {
       user,
       loading,
       error,
+      authPrompt,
+      dismissAuthPrompt,
+      consumePendingPath,
       addToCart,
       setQuantity,
       toggleWishlist,

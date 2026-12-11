@@ -57,6 +57,8 @@ export type EventDocument = {
   productId?: string;
   type: "view" | "cart" | "purchase" | "search" | "wishlist";
   userId: ObjectId | null;
+  /** Set instead of userId when a signed-out visitor did the action. */
+  guestId?: string | null;
   ts: Date;
   term?: string;
   resultCount?: number;

@@ -44,7 +44,7 @@ type AuthValues = {
 
 export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const router = useRouter();
-  const { signIn } = useStore();
+  const { signIn, consumePendingPath } = useStore();
   const [serverError, setServerError] = useState("");
   const signup = mode === "signup";
   const {
@@ -71,7 +71,12 @@ export default function AuthForm({ mode }: { mode: "login" | "signup" }) {
         email: values.email,
         password: values.password,
       });
-      router.push(account.role === "admin" ? "/admin" : "/dashboard");
+      // Back to the page they were on if signing in finished a save, otherwise
+      // on to their account.
+      const returnTo = consumePendingPath();
+      router.push(
+        returnTo ?? (account.role === "admin" ? "/admin" : "/dashboard"),
+      );
     } catch (error) {
       setServerError(
         error instanceof ApiError

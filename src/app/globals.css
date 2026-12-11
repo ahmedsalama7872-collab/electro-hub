@@ -3233,3 +3233,95 @@ tbody tr.order-row-new:hover {
 .review-photo:hover img {
   transform: scale(1.02);
 }
+
+/* Signed-out visitors: ask them to sign in rather than dropping the item. */
+
+.signin-prompt {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: min(520px, calc(100vw - 32px));
+  padding: 14px 16px;
+  transform: translateX(-50%);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: var(--sh-3);
+  animation: signin-prompt-in var(--t) var(--ease);
+}
+
+.signin-prompt p {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--ink);
+}
+
+.signin-prompt .btn {
+  flex: none;
+  padding: 10px 18px;
+  font-size: 12px;
+}
+
+.signin-prompt-close {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--muted);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.signin-prompt-close:hover {
+  background: var(--surface-3);
+  color: var(--ink);
+}
+
+@media (max-width: 560px) {
+  .signin-prompt {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: start;
+    gap: 10px 12px;
+    bottom: 16px;
+    padding: 14px;
+  }
+
+  .signin-prompt p {
+    grid-column: 1;
+  }
+
+  .signin-prompt-close {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+  }
+
+  .signin-prompt .btn {
+    grid-column: 1 / -1;
+    width: 100%;
+    justify-content: center;
+    text-align: center;
+  }
+}
+
+@keyframes signin-prompt-in {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 12px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}

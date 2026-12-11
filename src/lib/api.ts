@@ -1,3 +1,4 @@
+import { getGuestId } from "@/lib/guest";
 import type {
   AdminOrdersResponse,
   Brand,
@@ -51,6 +52,9 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (init.body !== undefined && !headers.has("content-type")) {
     headers.set("content-type", "application/json");
   }
+  // A signed-out visitor still gets recommendations from their own browsing.
+  const guestId = getGuestId();
+  if (guestId) headers.set("x-guest-id", guestId);
   const response = await fetch(path, {
     ...init,
     headers,
