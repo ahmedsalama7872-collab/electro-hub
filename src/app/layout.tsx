@@ -6,6 +6,7 @@ import { ThemeProvider } from "@/components/theme-provider";
 import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
 import { ChatWidget } from "@/components/chat-widget";
+import { SignInPrompt } from "@/components/sign-in-prompt";
 
 const sans = Inter({
   subsets: ["latin"],
@@ -48,6 +49,7 @@ export default function RootLayout({
             {children}
             <Footer />
             <ChatWidget />
+            <SignInPrompt />
           </Providers>
         </ThemeProvider>
       </body>

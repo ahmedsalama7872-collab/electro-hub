@@ -3,6 +3,7 @@ import { z } from "zod";
 import type { NextRequest } from "next/server";
 import { optionalUser } from "@/lib/auth";
 import { getDb } from "@/lib/db";
+import { guestIdFromRequest } from "@/lib/guest";
 import type { EventDocument, ProductDocument } from "@/lib/models";
 import { failure, internalError, success } from "@/lib/api-response";
 
@@ -27,13 +28,21 @@ export async function POST(request: NextRequest) {
       return failure(parsed.error.issues[0]?.message ?? "Invalid event.", 400);
     }
     const user = await optionalUser(request);
+    // Signed-out visitors get an anonymous id from the browser, so their
+    // searches and views can still shape recommendations.
+    const guestId = user ? null : guestIdFromRequest(request);
     const db = await getDb();
+    const scope = user
+      ? { userId: user._id }
+      : guestId
+        ? { guestId }
+        : null;
 
-    if (parsed.data.type === "search" && user) {
+    if (parsed.data.type === "search" && scope) {
       const previousSearch = await db
         .collection<EventDocument>("events")
         .findOne(
-          { userId: user._id, type: "search" },
+          { ...scope, type: "search" },
           { sort: { ts: -1 }, projection: { term: 1 } },
         );
       if (previousSearch?.term === parsed.data.term) {
@@ -52,6 +61,7 @@ export async function POST(request: NextRequest) {
       _id: new ObjectId(),
       type: parsed.data.type,
       userId: user?._id ?? null,
+      ...(guestId ? { guestId } : {}),
       ts: new Date(),
       ...(parsed.data.type === "search"
         ? {
