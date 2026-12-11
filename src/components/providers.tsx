@@ -29,6 +29,8 @@ import type { CartItem, CartLine, Product, User } from "@/lib/types";
 type Credentials = { email: string; password: string };
 /** What a signed-out visitor asked for, kept until they sign in. */
 type PendingIntent = { kind: "cart" | "wishlist"; product: Product };
+/** The confirmation shown once something lands in the cart or the wishlist. */
+type Notice = { id: number; kind: "cart" | "wishlist"; product: Product };
 type Store = {
   cart: CartItem[];
   wishlist: string[];
@@ -39,8 +41,11 @@ type Store = {
   error: string | null;
   /** Words for the sign-in prompt, set when a guest tries to save something. */
   authPrompt: string | null;
+  /** The last item added, for the confirmation popup. */
+  notice: Notice | null;
   clearError: () => void;
   dismissAuthPrompt: () => void;
+  dismissNotice: () => void;
   /** One-shot: the page to return to after signing in, then cleared. */
   consumePendingPath: () => string | null;
   addToCart: (product: Product) => Promise<void>;
@@ -88,6 +93,8 @@ export function Providers({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string | null>(null);
   const [authPrompt, setAuthPrompt] = useState<string | null>(null);
   const [pendingIntent, setPendingIntent] = useState<PendingIntent | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const noticeCount = useRef(0);
   const pendingPath = useRef<string | null>(null);
   // A click can land before the account has finished loading; hold it rather
   // than guess that a signed-in visitor is a guest.
@@ -150,6 +157,19 @@ export function Providers({ children }: { children: ReactNode }) {
     [pathname],
   );
 
+  /**
+   * A signed-in add is not silent: the popup names the item and offers the
+   * way to the cart or the wishlist. Each add gets a new id so a second click
+   * restarts the countdown instead of showing a stale one.
+   */
+  const showNotice = useCallback(
+    (kind: PendingIntent["kind"], product: Product) => {
+      noticeCount.current += 1;
+      setNotice({ id: noticeCount.current, kind, product });
+    },
+    [],
+  );
+
   const addToCart = useCallback(
     async (product: Product) => {
       if (loading) {
@@ -177,13 +197,14 @@ export function Providers({ children }: { children: ReactNode }) {
       });
       try {
         setCart(mapCart(await apiAddToCart(product.id)));
+        showNotice("cart", product);
         void track("cart", product.id).catch(() => undefined);
       } catch (caught) {
         setCart(previous);
         setError(messageOf(caught));
       }
     },
-    [cart, user, loading, askToSignIn],
+    [cart, user, loading, askToSignIn, showNotice],
   );
 
   const setQuantity = useCallback(
@@ -238,6 +259,7 @@ export function Providers({ children }: { children: ReactNode }) {
             ? await apiRemoveFromWishlist(product.id)
             : await apiAddToWishlist(product.id),
         );
+        if (!isSaved) showNotice("wishlist", product);
         void track("wishlist", product.id, isSaved ? "remove" : "add").catch(
           () => undefined,
         );
@@ -246,7 +268,7 @@ export function Providers({ children }: { children: ReactNode }) {
         setError(messageOf(caught));
       }
     },
-    [wishlistProducts, user, loading, askToSignIn],
+    [wishlistProducts, user, loading, askToSignIn, showNotice],
   );
 
   // Run a click that arrived while the account was still loading.
@@ -277,9 +299,11 @@ export function Providers({ children }: { children: ReactNode }) {
         try {
           if (intent.kind === "cart") {
             setCart(mapCart(await apiAddToCart(intent.product.id)));
+            showNotice("cart", intent.product);
             void track("cart", intent.product.id).catch(() => undefined);
           } else {
             setWishlistProducts(await apiAddToWishlist(intent.product.id));
+            showNotice("wishlist", intent.product);
             void track("wishlist", intent.product.id, "add").catch(
               () => undefined,
             );
@@ -290,7 +314,7 @@ export function Providers({ children }: { children: ReactNode }) {
       }
       return account;
     },
-    [pendingIntent],
+    [pendingIntent, showNotice],
   );
 
   const signOut = useCallback(async () => {
@@ -302,6 +326,7 @@ export function Providers({ children }: { children: ReactNode }) {
       setWishlistProducts([]);
       setPendingIntent(null);
       setAuthPrompt(null);
+      setNotice(null);
       pendingPath.current = null;
     } catch (caught) {
       setError(messageOf(caught));
@@ -314,6 +339,8 @@ export function Providers({ children }: { children: ReactNode }) {
     setPendingIntent(null);
     pendingPath.current = null;
   }, []);
+
+  const dismissNotice = useCallback(() => setNotice(null), []);
 
   const consumePendingPath = useCallback(() => {
     const path = pendingPath.current;
@@ -336,8 +363,10 @@ export function Providers({ children }: { children: ReactNode }) {
       loading,
       error,
       authPrompt,
+      notice,
       clearError: () => setError(null),
       dismissAuthPrompt,
+      dismissNotice,
       consumePendingPath,
       addToCart,
       setQuantity,
@@ -356,7 +385,9 @@ export function Providers({ children }: { children: ReactNode }) {
       loading,
       error,
       authPrompt,
+      notice,
       dismissAuthPrompt,
+      dismissNotice,
       consumePendingPath,
       addToCart,
       setQuantity,

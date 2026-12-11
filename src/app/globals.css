@@ -3325,3 +3325,148 @@ tbody tr.order-row-new:hover {
     transform: translate(-50%, 0);
   }
 }
+
+/* ---------- added to cart / wishlist confirmation ---------- */
+
+.added-toast-layer {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 60;
+  width: min(520px, calc(100vw - 32px));
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.added-toast {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--line-strong);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  box-shadow: var(--sh-3);
+  pointer-events: auto;
+  animation: added-toast-in var(--t) var(--ease);
+}
+
+.added-toast-thumb {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 3px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-xs);
+  background: var(--surface-3);
+  object-fit: contain;
+}
+
+.added-toast-copy {
+  display: grid;
+  flex: 1;
+  gap: 2px;
+  min-width: 0;
+}
+
+.added-toast-copy b {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.added-toast-copy span {
+  overflow: hidden;
+  font-size: 12px;
+  color: var(--muted-strong);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.added-toast-action {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-height: 34px;
+  padding: 0 14px;
+  border-radius: var(--r-sm);
+  background: var(--accent);
+  color: var(--on-accent);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+  transition: background-color var(--t-fast) var(--ease);
+}
+
+.added-toast-action:hover {
+  background: var(--accent-strong);
+}
+
+.added-toast-close {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: transparent;
+  color: var(--muted);
+  font-size: 18px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.added-toast-close:hover {
+  background: var(--surface-3);
+  color: var(--ink);
+}
+
+/* Clear of the chat button, which sits in the bottom-right corner. */
+@media (max-width: 900px) {
+  .added-toast-layer {
+    bottom: 84px;
+  }
+}
+
+@media (max-width: 560px) {
+  .added-toast {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 10px 12px;
+    padding: 12px;
+  }
+
+  .added-toast-thumb {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .added-toast-copy {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .added-toast-close {
+    grid-column: 3;
+    grid-row: 1;
+    align-self: start;
+    justify-self: end;
+  }
+
+  .added-toast-action {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    width: 100%;
+  }
+}
+
+@keyframes added-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}

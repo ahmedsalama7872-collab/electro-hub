@@ -7,6 +7,7 @@ import { Navbar } from "@/components/navbar";
 import { Footer } from "@/components/footer";
 import { ChatWidget } from "@/components/chat-widget";
 import { SignInPrompt } from "@/components/sign-in-prompt";
+import { AddedToast } from "@/components/added-toast";
 
 const sans = Inter({
   subsets: ["latin"],
@@ -50,6 +51,7 @@ export default function RootLayout({
             <Footer />
             <ChatWidget />
             <SignInPrompt />
+            <AddedToast />
           </Providers>
         </ThemeProvider>
       </body>
